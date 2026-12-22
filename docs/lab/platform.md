@@ -15,6 +15,30 @@ Consume `github.com/charmingruby/erebor` through a pinned published version in `
 
 Erebor's README and package documentation own its public API and available capabilities. This document owns how Lab consumes it; do not duplicate the library's internal layout here.
 
+## Capability checklist
+
+Check the public API in the version pinned by the service's `go.mod`. Each row
+identifies a capability to look for and the responsibility that stays in Lab.
+
+| Lab needs | Check in Erebor | Lab owns |
+| --- | --- | --- |
+| HTTP server | `httpx` | Route registration and application wiring |
+| Outbound HTTP requests | `httpx` | The domain-facing client contract and response mapping |
+| JSON request parsing | `httpx` | Request DTOs and handler behavior |
+| Environment configuration | `env` | Configuration fields and defaults |
+| PostgreSQL queries | `store/postgrex` | SQL and mapping to domain models |
+| PostgreSQL transactions | `store/postgrex` | The transaction boundary for each use case |
+| Structured logging | `o11y/logging` | Which events and fields to log |
+| Field validation | `validator` | Input constraints and application error handling |
+| Discord bot integration | `discord` | Command behavior and application wiring |
+| Model inference | `aikit` | Prompts and how the application uses model output |
+| Model provider setup | `aikit/provider` | Provider selection and application configuration |
+
+If a capability is missing from the pinned version, check whether a published
+release provides it. For a missing reusable capability, use `erebor-impl` in
+the Erebor repository. After publication, update the Lab dependency and verify
+the integration.
+
 ## Store
 
 Repositories use `github.com/charmingruby/erebor/store/postgrex` directly. The golden source stays concrete: no repository interface or `store` port.
