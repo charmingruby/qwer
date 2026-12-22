@@ -4,7 +4,7 @@ Shared engineering guides and agent skills. Guides are grouped by the standard t
 
 ## Lab
 
-- [Lab guides](skills/lab-impl/references/README.md)
+- [Lab guides](docs/lab/README.md)
 - [lab-impl](skills/lab-impl/SKILL.md)
 
 ## Install all skills
