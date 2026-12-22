@@ -3,6 +3,7 @@
 [Erebor](https://github.com/charmingruby/erebor) provides reusable infrastructure
 packages for Go applications. These guides cover changes to the library.
 
+- [Capabilities and public APIs](capabilities.md)
 - [Architecture](architecture.md)
 - [Testing](testing.md)
 

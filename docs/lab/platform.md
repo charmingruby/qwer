@@ -19,6 +19,8 @@ Erebor's README and package documentation own its public API and available capab
 
 Check the public API in the version pinned by the service's `go.mod`. Each row
 identifies a capability to look for and the responsibility that stays in Lab.
+See the [Erebor capability guide](https://github.com/charmingruby/qwer/blob/main/docs/erebor/capabilities.md)
+for public API entry points and when to use them.
 
 | Lab needs | Check in Erebor | Lab owns |
 | --- | --- | --- |
