@@ -1,12 +1,11 @@
-# Erebor guides
+# Erebor capabilities
 
-[Erebor](https://github.com/charmingruby/erebor) provides reusable infrastructure
-packages for Go applications. These guides cover changes to the library.
+Check the public API in the version pinned by your service.
 
-- [Capabilities and public APIs](capabilities.md)
-- [Architecture](architecture.md)
-- [Testing](testing.md)
-
-Use the [Erebor package index](https://github.com/charmingruby/erebor#packages)
-to find public APIs and examples. For Lab integration, see
-[the Lab infrastructure guide](https://github.com/charmingruby/qwer/blob/main/docs/lab/platform.md).
+- [Environment configuration](env.md)
+- [Validation](validator.md)
+- [HTTP](httpx.md)
+- [PostgreSQL](postgresql.md)
+- [Logging](logging.md)
+- [Discord](discord.md)
+- [AI](aikit.md)

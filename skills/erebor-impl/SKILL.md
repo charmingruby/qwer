@@ -5,7 +5,6 @@ description: Implement or fix reusable infrastructure in Erebor. Use when changi
 
 # Erebor implementation
 
-1. Read Erebor's `AGENTS.md` and the bundled [Erebor guides](references/erebor/README.md). Identify the capability and the package that owns it.
-2. Use the [capability guide](references/erebor/capabilities.md) to find the relevant public APIs. Check package documentation, tests, and relevant callers for existing support. Keep application-specific behavior in the consumer.
-3. Implement the smallest change that meets the need. Preserve public behavior unless the requested change requires otherwise. Update package documentation and add focused coverage for changed behavior.
-4. Run the checks in the [testing guide](references/erebor/testing.md) and report the results. Identify any consumer changes needed after publication. Create or push a release tag only when requested.
+1. Read Erebor's `AGENTS.md` and use the local [capability index](references/erebor/README.md) to find the package and APIs relevant to the task.
+2. Check the package source, tests, and callers. Reuse existing helpers and preserve public behavior unless the task calls for a change.
+3. Update the affected package docs and add focused tests for changed behavior. Run `task test` and `task lint` and report the results. Create or push a release tag only when requested.
