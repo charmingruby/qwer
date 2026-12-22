@@ -1,0 +1,14 @@
+# PostgreSQL
+
+Connect with `store/postgrex` and prepare named SQL statements. Repositories own the SQL and callers choose transaction boundaries.
+
+| Capability | Public API | When to use |
+| --- | --- | --- |
+| Connect to PostgreSQL | `postgrex.Connect` | Open the database connection during application startup. |
+| Prepare named statements | `postgrex.Prepare` | Prepare a repository's SQL queries for reuse by name. |
+| Get a prepared statement | `Statements.Stmt` | Access a named statement directly when a typed helper does not cover the operation. |
+| Read one row | `postgrex.One[T]` | Execute a named query expected to return one record. |
+| Read multiple rows | `postgrex.Many[T]` | Execute a named query expected to return a collection. |
+| Execute a statement | `postgrex.Exec` | Run a named statement whose result does not need to return a value. |
+| Execute a returning statement | `postgrex.ExecReturning[T]` | Read a value returned by a statement, such as an inserted ID. |
+| Run a transaction | `postgrex.RunInTx` | Group database operations within a transaction boundary selected by the application. |
