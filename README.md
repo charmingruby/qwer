@@ -5,6 +5,7 @@ Shared engineering guides and agent skills. Guides are grouped by the standard t
 ## Lab
 
 - [Lab guides](docs/lab/README.md)
+- [lab-docs](skills/lab-docs/SKILL.md)
 - [lab-impl](skills/lab-impl/SKILL.md)
 
 ## Install all skills
@@ -17,5 +18,5 @@ npx skills add charmingruby/qwer --skill '*' --agent codex opencode --global --y
 ```
 
 Use the GitHub repository as the install source so the Skills CLI includes the
-shared guides in lab-impl. Installing from a local path can skip the link from
-the skill to `docs/lab/`.
+shared guides in the Lab skills. Installing from a local path can skip the links from
+the skills to `docs/lab/`.
