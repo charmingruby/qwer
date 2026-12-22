@@ -37,7 +37,7 @@ for public API entry points and when to use them.
 | Model provider setup | `aikit/provider` | Provider selection and application configuration |
 
 If a capability is missing from the pinned version, check whether a published
-release provides it. For a missing reusable capability, use `erebor-impl` in
+release provides it. For a missing reusable capability, use `erebor-maintain` in
 the Erebor repository. After publication, update the Lab dependency and verify
 the integration.
 

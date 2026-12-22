@@ -6,7 +6,7 @@ My personal collection of agent skills.
 
 | Skill | When to use |
 | --- | --- |
-| [`erebor-impl`](skills/erebor-impl/SKILL.md) | Implement or fix reusable infrastructure in Erebor. |
+| [`erebor-maintain`](skills/erebor-maintain/SKILL.md) | Implement or fix reusable infrastructure in Erebor. |
 | [`lab-docs`](skills/lab-docs/SKILL.md) | Understand Lab conventions, find relevant guides, or see how a service applies a pattern. |
 | [`lab-impl`](skills/lab-impl/SKILL.md) | Implement a feature, fix a bug, or change behavior in a Lab service. |
 | [`qwer-update`](skills/qwer-update/SKILL.md) | Replace installed qwer skills with the latest versions from `main`. |
