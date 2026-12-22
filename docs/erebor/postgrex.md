@@ -5,6 +5,7 @@ Connect with `store/postgrex` and prepare named SQL statements. Repositories own
 | Capability | Public API | When to use |
 | --- | --- | --- |
 | Connect to PostgreSQL | `postgrex.Connect` | Open the database connection during application startup. |
+| Connect to a PostgreSQL test database | `postgrex.ConnectContainer` | Apply migrations and open a connection for integration tests. |
 | Prepare named statements | `postgrex.Prepare` | Prepare a repository's SQL queries for reuse by name. |
 | Get a prepared statement | `Statements.Stmt` | Access a named statement directly when a typed helper does not cover the operation. |
 | Read one row | `postgrex.One[T]` | Execute a named query expected to return one record. |
