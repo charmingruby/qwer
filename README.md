@@ -9,8 +9,10 @@ Shared engineering guides and agent skills. Guides are grouped by the standard t
 
 ## Install all skills
 
-Run this command to install every skill from qwer for Codex across your projects.
+Run this command to install every skill from qwer for Codex and OpenCode across your projects.
 
 ```sh
-npx skills add charmingruby/qwer --skill '*' --agent codex --global --yes
+npx skills add charmingruby/qwer --skill '*' --agent codex opencode --global --yes
 ```
+
+Add other supported agent IDs after `--agent` to install for those agents too.
