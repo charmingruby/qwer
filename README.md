@@ -9,15 +9,13 @@ Shared engineering guides and agent skills. Guides are grouped by the standard t
 
 ## Install all skills
 
-Run the installer directly from GitHub to install every qwer skill globally for
-Codex and OpenCode.
+Use the GitHub CLI to run the installer without cloning qwer. Sign in with
+`gh auth login` and run `gh auth setup-git` so the skills CLI can access the
+private repository.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/charmingruby/qwer/main/install.sh | sh
+gh api -H 'Accept: application/vnd.github.raw+json' repos/charmingruby/qwer/contents/install.sh | sh
 ```
 
-To choose which agents receive the skills, pass their IDs after `sh -s --`.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/charmingruby/qwer/main/install.sh | sh -s -- codex opencode claude-code
-```
+The installer targets Codex and OpenCode by default. To choose specific agents,
+replace the final `sh` with `sh -s --` followed by their IDs.
