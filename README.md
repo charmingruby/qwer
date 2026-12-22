@@ -9,15 +9,15 @@ Shared engineering guides and agent skills. Guides are grouped by the standard t
 
 ## Install all skills
 
-Run the installer from the repository root to install every qwer skill globally
-for Codex and OpenCode.
+Run the installer directly from GitHub to install every qwer skill globally for
+Codex and OpenCode.
 
 ```sh
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/charmingruby/qwer/main/install.sh | sh
 ```
 
-To choose which agents receive the skills, pass their IDs as arguments.
+To choose which agents receive the skills, pass their IDs after `sh -s --`.
 
 ```sh
-./install.sh codex opencode claude-code
+curl -fsSL https://raw.githubusercontent.com/charmingruby/qwer/main/install.sh | sh -s -- codex opencode claude-code
 ```
