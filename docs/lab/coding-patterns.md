@@ -33,6 +33,7 @@ Constructor, invariants, state changes as explicit methods.
 
 **Rules:**
 
+- ✅ Domain entities and their invariants live in `model/`, not `repository/`. Reusable pure business rules belong to the owning model or, when genuinely shared by multiple domains, a domain-specific package under `internal/shared/`.
 - ✅ Constructor returns `(*Model, error)` when there are invariants to hold; plain `*Model` otherwise.
 - ✅ Invalid state returns a package-level `var Err...`, not a string.
 - ✅ State changes are methods named as verbs (`Assign`, `Resolve`).
@@ -204,7 +205,9 @@ One file per implemented use case, plus the concrete `Usecase` struct in `usecas
 
 **Rules:**
 
-- ✅ Input/output structs live in the usecase file, named `<Verb><Resource>Input` / `<Verb><Resource>Output`.
+- ✅ Keep each usecase self-contained: its input and output contracts and operation-specific orchestration live in its own file. When a struct is needed, name it `<Verb><Resource>Input` / `<Verb><Resource>Output`.
+- ✅ Prefer a direct scalar return (`string`, `int`, `bool`, etc.) when there is only one output value; an existing operation-specific one-field output remains valid (see `CreateTicketOutput`). A model can be returned directly or included in an output without copying its fields. An input alias to a model input is valid when both are exactly the same contract (see `CreateTicketInput`).
+- ❌ No generic input/output DTOs or shared helper files for usecase flows. Keep operation-specific steps in the operation; put reusable business rules in the owning model or shared domain package, not a workflow helper. This does not replace the established transaction manager, repositories, clients, or error mapping.
 - ❌ No repeated payload validation (required/empty fields, structural or format checks) or payload validation tags on inputs. The receiving edge owns these; business validation remains here and in the model. See [validation boundaries](./architecture.md#validation-boundaries).
 - ✅ Infra failures wrap as internal errors with `customerr.Internal(message, err)`.
 - ✅ Domain outcomes map: missing → `NotFound`, duplicate → `Conflict`, invalid → `Validation`.
@@ -222,6 +225,12 @@ Every usecase method requires adjacent focused tests; delivery tests do not repl
 Simple case — `create_ticket.go`:
 
 ```go
+type CreateTicketInput = model.TicketInput
+
+type CreateTicketOutput struct {
+	ID string
+}
+
 func (u *Usecase) CreateTicket(
 	ctx context.Context,
 	input CreateTicketInput,
@@ -235,7 +244,30 @@ func (u *Usecase) CreateTicket(
 		return CreateTicketOutput{}, customerr.Internal("failed to create ticket", err)
 	}
 
-	return CreateTicketOutput{ID: ticket.ID}, nil
+	return CreateTicketOutput{
+		ID: ticket.ID,
+	}, nil
+}
+```
+
+Read case — [`get_ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/get_ticket.go) — returns the domain model directly; no additional output DTO is needed:
+
+```go
+type GetTicketInput struct {
+	TicketID string
+}
+
+func (u *Usecase) GetTicket(ctx context.Context, input GetTicketInput) (*model.Ticket, error) {
+	ticket, err := u.ticketRepo.FindByID(ctx, input.TicketID)
+	if err != nil {
+		return nil, customerr.Internal("failed to find ticket by id", err)
+	}
+
+	if ticket == nil {
+		return nil, customerr.NotFound("ticket not found")
+	}
+
+	return ticket, nil
 }
 ```
 
@@ -279,12 +311,14 @@ One delivery mechanism. Parse the request, call the use case, write the response
 
 **Rules:**
 
-- ✅ A request DTO per endpoint with validation tags.
+- ✅ Each endpoint owns its request and response DTOs (when applicable), declared beside its handler in its own file. Name them for the operation/resource and version, such as `<Action>V<N>Request` and `<Action>V<N>Response`; the reference read endpoint also uses `TicketV1Response` in `get_ticket_v1.go`. Add validation tags to body request DTOs. Empty responses and requests without bodies do not need artificial DTOs.
+- ✅ Keep parsing, validation, input mapping, the usecase call, and response mapping in the handler.
+- ❌ No shared endpoint DTOs, anonymous request/response structs, or shared helper files for endpoint-specific flows. Use existing reusable Erebor transport helpers and the established error mapping; keep route registration in `endpoint.go`.
 - ✅ Validate payload presence, required/non-empty fields, and structure/format only at this edge, through Erebor helpers, before mapping to usecase input. Do not move business rules into DTO validation. See [validation boundaries](./architecture.md#validation-boundaries).
 - ✅ Setters answer "created", reads answer "ok".
 - ✅ Every application error goes to `customerr.HandleHTTPErr` (typed errors map to statuses per [architecture.md](./architecture.md#error-flow); missing path params use `httpx.WriteBadRequest`).
 - ✅ Path params via Erebor's `httpx.GetPathParam`.
-- ✅ Group routes per aggregate under `/v1/...` in `New(r chi.Router, uc *usecase.Usecase)`.
+- ✅ Group routes per aggregate under their API version in `New(r chi.Router, uc *usecase.Usecase)` (e.g. `/v1/...`); see [versioning.md](./versioning.md).
 - ❌ No business logic or repository access in the endpoint. ❌ Don't hand-roll decode/validate.
 
 Source: [internal/ticket/http/endpoint/endpoint.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/endpoint.go), [internal/ticket/http/endpoint/create_ticket_v1.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/create_ticket_v1.go)
@@ -314,6 +348,10 @@ type CreateTicketV1Request struct {
 	Priority    string `json:"priority"    validate:"required,min=1"`
 }
 
+type CreateTicketV1Response struct {
+	ID string `json:"id"`
+}
+
 func (e *Endpoint) CreateTicketV1(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -332,7 +370,9 @@ func (e *Endpoint) CreateTicketV1(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpx.WriteCreatedResponse(w, CreateTicketV1Response{ID: output.ID})
+	httpx.WriteCreatedResponse(w, CreateTicketV1Response{
+		ID: output.ID,
+	})
 }
 ```
 
