@@ -3,7 +3,7 @@
 A module never imports another module's internals. To read another module's data, the consumer depends on a port it owns itself. The producer owns two pieces per exposed read, all outside `client/`:
 
 - **`client/` is outbound only** — ports this domain consumes (what it needs from the world). Exposed reads never live here; shape: [external-integrations.md](./external-integrations.md).
-- **`<domain>/public/`** — the concrete reader only: a thin struct over a usecase that forwards calls into the consumer's shape. No interface lives here.
+- **`<domain>/public/`** — the concrete reader only: a thin struct over a usecase that forwards calls into the consumer's shape. No interface lives here. Declare any reader-specific request or response types in the same reader file (not a shared `types.go`); direct scalar returns need no wrapper. Adapt results to the public contract instead of aliasing internal models.
 - **`<domain>/<domain>.go`** — the assembly: a module-level constructor that builds repositories + use case and returns the concrete `public` reader.
 
 The consumer declares its own port interface (the methods it needs) and codes only against it. The producer's concrete reader satisfies it implicitly. In tests the port is backed by the real public adapter over a real database — never a mock.
