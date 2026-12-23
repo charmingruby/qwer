@@ -3,14 +3,14 @@
 A module never imports another module's internals. To read another module's data, the consumer depends on a port it owns itself. The producer owns two pieces per exposed read, all outside `client/`:
 
 - **`client/` is outbound only** — ports this domain consumes (what it needs from the world). Exposed reads never live here; shape: [external-integrations.md](./external-integrations.md).
-- **`<domain>/public/`** — the concrete reader only: a thin struct over a usecase that forwards calls into the consumer's shape. No interface lives here.
+- **`<domain>/public/`** — the concrete reader only: a thin struct over a usecase that forwards calls into the consumer's shape. No interface lives here. Declare any reader-specific request or response types in the same reader file (not a shared `types.go`); direct scalar returns need no wrapper. Adapt results to the public contract instead of aliasing internal models.
 - **`<domain>/<domain>.go`** — the assembly: a module-level constructor that builds repositories + use case and returns the concrete `public` reader.
 
 The consumer declares its own port interface (the methods it needs) and codes only against it. The producer's concrete reader satisfies it implicitly. In tests the port is backed by the real public adapter over a real database — never a mock.
 
 ## Example — `ticket` exposes `TicketReader` (same shape for any `<domain>`)
 
-**1. The concrete reader** — [internal/ticket/public/ticket_reader.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/public/ticket_reader.go) — no interface, thin struct over a use case:
+**1. The concrete reader** — [internal/ticket/public/ticket_reader.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/public/ticket_reader.go) — no interface, thin struct over a use case. The example uses the preferred scalar usecase input described in [coding patterns](./coding-patterns.md#3-usecase):
 
 ```go
 type TicketReader struct {
@@ -22,7 +22,7 @@ func NewTicketReader(uc *usecase.Usecase) *TicketReader {
 }
 
 func (r *TicketReader) GetTicketStatus(ctx context.Context, ticketID string) (string, error) {
-	t, err := r.uc.GetTicket(ctx, usecase.GetTicketInput{TicketID: ticketID})
+	t, err := r.uc.GetTicket(ctx, ticketID)
 	if err != nil {
 		return "", err
 	}
