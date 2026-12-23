@@ -206,7 +206,7 @@ One file per implemented use case, plus the concrete `Usecase` struct in `usecas
 **Rules:**
 
 - ✅ Keep each usecase self-contained: its input and output contracts and operation-specific orchestration live in its own file. When a struct is needed, name it `<Verb><Resource>Input` / `<Verb><Resource>Output`.
-- ✅ Prefer a direct scalar return (`string`, `int`, `bool`, etc.) when there is only one output value; an existing operation-specific one-field output remains valid (see `CreateTicketOutput`). A model can be returned directly or included in an output without copying its fields. An input alias to a model input is valid when both are exactly the same contract (see `CreateTicketInput`).
+- ✅ Prefer a direct scalar parameter or return (`string`, `int`, `bool`, etc.) when only one value is needed. A model can be returned directly or included in an output without copying its fields. An input alias to a model input is valid when both are exactly the same contract (see `CreateTicketInput`). The reference's existing operation-specific one-field structs remain valid; the examples below show the preferred scalar form for new operations.
 - ❌ No generic input/output DTOs or shared helper files for usecase flows. Keep operation-specific steps in the operation; put reusable business rules in the owning model or shared domain package, not a workflow helper. This does not replace the established transaction manager, repositories, clients, or error mapping.
 - ❌ No repeated payload validation (required/empty fields, structural or format checks) or payload validation tags on inputs. The receiving edge owns these; business validation remains here and in the model. See [validation boundaries](./architecture.md#validation-boundaries).
 - ✅ Infra failures wrap as internal errors with `customerr.Internal(message, err)`.
@@ -222,43 +222,33 @@ Source: [internal/ticket/usecase/](https://github.com/charmingruby/lab/tree/main
 
 Every usecase method requires adjacent focused tests; delivery tests do not replace them. See [testing.md](./testing.md#required-coverage-and-placement).
 
-Simple case — `create_ticket.go`:
+Simple case — adapted from `create_ticket.go` to illustrate a scalar return for a single ID:
 
 ```go
 type CreateTicketInput = model.TicketInput
 
-type CreateTicketOutput struct {
-	ID string
-}
-
 func (u *Usecase) CreateTicket(
 	ctx context.Context,
 	input CreateTicketInput,
-) (CreateTicketOutput, error) {
+) (string, error) {
 	ticket, err := model.NewTicket(input)
 	if err != nil {
-		return CreateTicketOutput{}, customerr.Validation(err.Error())
+		return "", customerr.Validation(err.Error())
 	}
 
 	if err := u.ticketRepo.Create(ctx, ticket); err != nil {
-		return CreateTicketOutput{}, customerr.Internal("failed to create ticket", err)
+		return "", customerr.Internal("failed to create ticket", err)
 	}
 
-	return CreateTicketOutput{
-		ID: ticket.ID,
-	}, nil
+	return ticket.ID, nil
 }
 ```
 
-Read case — [`get_ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/get_ticket.go) — returns the domain model directly; no additional output DTO is needed:
+Read case — [`get_ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/get_ticket.go) — adapted to illustrate a single scalar input and direct model return:
 
 ```go
-type GetTicketInput struct {
-	TicketID string
-}
-
-func (u *Usecase) GetTicket(ctx context.Context, input GetTicketInput) (*model.Ticket, error) {
-	ticket, err := u.ticketRepo.FindByID(ctx, input.TicketID)
+func (u *Usecase) GetTicket(ctx context.Context, ticketID string) (*model.Ticket, error) {
+	ticket, err := u.ticketRepo.FindByID(ctx, ticketID)
 	if err != nil {
 		return nil, customerr.Internal("failed to find ticket by id", err)
 	}
@@ -341,7 +331,7 @@ func New(r chi.Router, uc *usecase.Usecase) *Endpoint {
 ```
 
 ```go
-// internal/ticket/http/endpoint/create_ticket_v1.go
+// Adapted from internal/ticket/http/endpoint/create_ticket_v1.go for the scalar-return usecase above.
 type CreateTicketV1Request struct {
 	Title       string `json:"title"       validate:"required,min=1"`
 	Description string `json:"description" validate:"required,min=1"`
@@ -360,7 +350,7 @@ func (e *Endpoint) CreateTicketV1(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	output, err := e.uc.CreateTicket(ctx, usecase.CreateTicketInput{
+	ticketID, err := e.uc.CreateTicket(ctx, usecase.CreateTicketInput{
 		Title:       request.Title,
 		Description: request.Description,
 		Priority:    request.Priority,
@@ -371,7 +361,7 @@ func (e *Endpoint) CreateTicketV1(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteCreatedResponse(w, CreateTicketV1Response{
-		ID: output.ID,
+		ID: ticketID,
 	})
 }
 ```
