@@ -9,8 +9,7 @@ Use a plain-language title that names the desired outcome or observed problem. C
 | Issue kind | Sections | Typical change types |
 | --- | --- | --- |
 | Bug report | Current behavior, expected behavior, steps to reproduce. Include version, environment, and logs when relevant. | `fix` |
-| Feature request | Context, desired outcome, acceptance criteria. | `feat`, `perf` |
-| Engineering task | Context, proposed change, verification. | `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert` |
+| Change request | Context, desired outcome, how to verify. Include a proposed approach if known. | `feat`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert` |
 
 ## Branches
 
