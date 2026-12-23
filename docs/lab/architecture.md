@@ -37,7 +37,7 @@ Full rule + example: [cross-module-reads.md](./cross-module-reads.md).
 
 ## Error flow
 
-Usecases map domain outcomes to typed errors; endpoints map typed errors to transport statuses. Usecases never return raw strings or unwrapped infrastructure errors.
+Usecases map domain outcomes to typed errors from `internal/shared/customerr` and wrap infrastructure failures there. HTTP endpoints send failures through `customerr.HandleHTTPErr`, which owns the HTTP status and response envelope. If a new status is required, extend that shared mapping. Keep HTTP status selection out of individual handlers and usecases.
 
 Source: [internal/shared/customerr/customerr.go](https://github.com/charmingruby/lab/blob/main/internal/shared/customerr/customerr.go), [internal/shared/customerr/httperr.go](https://github.com/charmingruby/lab/blob/main/internal/shared/customerr/httperr.go)
 
