@@ -1,6 +1,6 @@
 # Project policy
 
-The root `lab.yaml` declares project-specific settings. Read it before planning changes and apply the sections relevant to the task alongside the project's documented instructions and the [Lab guides](./README.md).
+The root `lab.yml` declares project-specific settings. Read it before planning changes and apply the sections relevant to the task alongside the project's documented instructions and the [Lab guides](./README.md).
 
 ## Testing
 
