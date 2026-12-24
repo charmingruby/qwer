@@ -39,14 +39,10 @@ A domain that already serves HTTP and starts consuming an event moves both trans
 
 ```text
 internal/order/
-├── order.go
 ├── delivery/
 │   ├── http/endpoint/
 │   └── listener/on_payment_confirmed_v1/
-├── event/
-├── repository/
-└── usecase/
-    └── usecase.go
+└── event/
 ```
 
 The event contract stays in `event/`. Outbound publishing alone leaves the HTTP layout flat. See [delivery layout](./architecture.md#delivery-mechanism-layout) and [messaging](./messaging.md).
@@ -253,9 +249,7 @@ Create `usecase/usecase.go` for the concrete `Usecase` struct and its `New` cons
 - ✅ Endpoints/listeners map inbound DTOs to usecase inputs. Usecases may construct outbound events using contract types from the module's root `event/` or `internal/shared/event/`, never from a delivery or usecase package. Contract ownership: [messaging.md](./messaging.md#event-contracts).
 - ❌ No raw storage handle — the concrete repository only.
 
-### Usecase constructor
-
-[`usecase/usecase.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go) holds the dependencies shared by the operation methods. [`ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/ticket.go) creates the repository, transaction manager, and notifier before passing them to `usecase.New`.
+### [Usecase constructor](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go)
 
 ```go
 type Usecase struct {
@@ -423,9 +417,16 @@ func (e *Endpoint) CreateTicketV1(w http.ResponseWriter, r *http.Request) {
 
 ---
 
-## 5. Wiring — `<domain>/<domain>.go`
+## 5. Wiring entry points
 
-Composition root. Build the transaction manager, repositories, usecases; hand the router to the endpoint, which registers its own routes.
+`main` starts and stops the process and owns shared resources such as the database and transport servers. Each domain's `<domain>.go` constructs its repositories, transaction manager, adapters, and usecase. It passes that usecase to the domain's inbound handlers or public readers.
+
+| Entry point | Where to configure it |
+| --- | --- |
+| HTTP | `main` creates the server and passes its router to the domain. `http/endpoint/endpoint.go` groups routes by version and binds verbs, handlers, and route middleware. |
+| gRPC | `main` owns the gRPC server. The domain wires a handler backed by its usecase and registers the service before the server starts. Keep request mapping in the gRPC handler package. |
+| Queue consumer | The domain returns its listeners. `main` connects each topic to the matching `Handle` and starts consumption under the process context. See the [registration example](./messaging.md#wiring-in-main). |
+| Cross-domain read | The producer's composition root constructs its public reader. The consumer takes it through its own port. See [cross-domain reads](./cross-module-reads.md). |
 
 **Rules:**
 
@@ -433,7 +434,20 @@ Composition root. Build the transaction manager, repositories, usecases; hand th
 - ✅ Concrete repository + client adapters wired here.
 - ❌ No wiring in usecases — declarative, top-down.
 
-Source: [internal/ticket/ticket.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/ticket.go)
+### HTTP startup and registration
+
+In [`cmd/api/main.go`](https://github.com/charmingruby/lab/blob/main/cmd/api/main.go), the process loads configuration, connects to PostgreSQL, creates the HTTP server, and mounts the domain before starting the server. This excerpt shows the registration step.
+
+```go
+srv, router := httpx.NewServer(cfg.Port)
+
+if err := ticket.New(router, db); err != nil {
+	log.Error("ticket: module error", "error", err)
+	return err
+}
+```
+
+[`ticket.New`](https://github.com/charmingruby/lab/blob/main/internal/ticket/ticket.go) wires the domain and hands the usecase to [`endpoint.New`](#4-httpendpoint), which registers the routes.
 
 ```go
 // internal/ticket/ticket.go
@@ -450,8 +464,6 @@ func New(r chi.Router, db *sqlx.DB) error {
 	return nil
 }
 ```
-
-Read adapters for other domains are assembled in the same file — shape owned by [cross-module-reads.md](./cross-module-reads.md), not duplicated here.
 
 ---
 
