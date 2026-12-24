@@ -14,7 +14,7 @@ A usecase or delivery test can use PostgreSQL and assert persisted state even wh
 
 A publishing endpoint must prove publication when that is part of its contract. Listener tests cover the event mapping and relevant failure, skip, or idempotency behavior. Broker-specific decoding and ack/redelivery belong at the adapter boundary.
 
-When a module uses multiple inbound mechanisms, put the transport paths under `delivery/`. Keep test setup beside the tests that use it. Test behavior in the responsible package and keep composition files out of direct test coverage. Put model-only tests beside the model and keep them free of infrastructure. The manifest flags govern usecase, delivery, and repository tests.
+When a module uses multiple inbound mechanisms, put the transport paths under `delivery/`. Keep test setup beside the tests that use it. Keep tests in the responsible package. Avoid tests at the module root and direct tests of composition files. Put model-only tests beside the model and keep them free of infrastructure. The manifest flags govern usecase, delivery, and repository tests.
 
 ## Test conventions
 

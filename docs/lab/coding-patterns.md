@@ -109,7 +109,6 @@ The golden source in `internal/<domain>/repository/`. No interface, no subpackag
 - ✅ All methods take `context.Context` first and return the model or count.
 - ✅ Not-found returns `(nil, nil)`.
 - ❌ No interface for the golden source — usecases take the concrete repository.
-- ❌ No inline SQL or string literals for query names in repository methods.
 - ❌ No per-method timeout boilerplate — the helpers already bound reads and writes.
 - ❌ No repository interface for a second database — a new system of record means a toolkit in Erebor plus a new concrete repository in Lab.
 
@@ -373,7 +372,6 @@ Composition root. Build the transaction manager, repositories, usecases; hand th
 - ✅ One composition root per module, with constructors for its transports and public readers as needed.
 - ✅ Concrete repository + client adapters wired here.
 - ❌ No wiring in usecases — declarative, top-down.
-- ❌ No tests at the module root or direct tests of this composition file. Test behavior in the enabled layer that owns it, as described by [testing.md](./testing.md#required-coverage-and-placement).
 
 Source: [internal/ticket/ticket.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/ticket.go)
 
