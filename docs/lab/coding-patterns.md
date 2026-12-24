@@ -101,15 +101,14 @@ The golden source in `internal/<domain>/repository/`. No interface, no subpackag
 
 **Rules:**
 
-- ✅ One concrete struct per aggregate, methods named by business meaning.
+- ✅ Name the concrete type `<Entity>Repository`, its constructor `New<Entity>Repository`, and its file `<entity>_repository.go`. Use the aggregate name when it is the unit of persistence. A repository with an independent responsibility may use a name that describes that responsibility. Name methods by business meaning.
 - ✅ The repository imports exactly one Erebor store toolkit (currently `github.com/charmingruby/erebor/store/postgrex`); the golden source stays concrete.
-- ✅ Query text lives in named constants grouped in one `map[string]string`, prepared once by the constructor.
+- ✅ Declare each prepared query name as a Go constant. Reference the same constant as the key in the repository's `map[string]string` and in the execution call. Put the SQL in the map values and prepare the map in the constructor.
 - ✅ The constructor takes the store's querier (for SQL, `postgrex.Querier`), so the same repository works over a pool or a transaction.
 - ✅ Methods delegate to the store helpers (for SQL, `postgrex.One[T]`, `Many[T]`, `Exec`, `ExecReturning`).
 - ✅ All methods take `context.Context` first and return the model or count.
 - ✅ Not-found returns `(nil, nil)`.
 - ❌ No interface for the golden source — usecases take the concrete repository.
-- ❌ No inline queries in methods — always a prepared statement looked up by name.
 - ❌ No per-method timeout boilerplate — the helpers already bound reads and writes.
 - ❌ No repository interface for a second database — a new system of record means a toolkit in Erebor plus a new concrete repository in Lab.
 
@@ -220,8 +219,6 @@ One file per implemented use case, plus the concrete `Usecase` struct in `usecas
 
 Source: [internal/ticket/usecase/](https://github.com/charmingruby/lab/tree/main/internal/ticket/usecase/), [internal/ticket/usecase/usecase.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go)
 
-Every usecase method requires adjacent focused tests; delivery tests do not replace them. See [testing.md](./testing.md#required-coverage-and-placement).
-
 Simple case — adapted from `create_ticket.go` to illustrate a scalar return for a single ID:
 
 ```go
@@ -313,8 +310,6 @@ One delivery mechanism. Parse the request, call the use case, write the response
 
 Source: [internal/ticket/http/endpoint/endpoint.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/endpoint.go), [internal/ticket/http/endpoint/create_ticket_v1.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/create_ticket_v1.go)
 
-Every endpoint method requires adjacent transport tests, even when it only delegates to a usecase. See [testing.md](./testing.md#required-coverage-and-placement).
-
 ```go
 // internal/ticket/http/endpoint/endpoint.go
 func New(r chi.Router, uc *usecase.Usecase) *Endpoint {
@@ -377,7 +372,6 @@ Composition root. Build the transaction manager, repositories, usecases; hand th
 - ✅ One composition root per module, with constructors for its transports and public readers as needed.
 - ✅ Concrete repository + client adapters wired here.
 - ❌ No wiring in usecases — declarative, top-down.
-- ❌ No tests at the module root or direct tests of this composition file. Test behavior in its usecase and delivery packages, as required by [testing.md](./testing.md#required-coverage-and-placement).
 
 Source: [internal/ticket/ticket.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/ticket.go)
 

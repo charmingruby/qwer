@@ -120,8 +120,6 @@ func (l *Listener) Handle(ctx context.Context, message order_created_v1.Message)
 - A failure scoped to one record is logged and skipped inside `Handle`; the message is committed and the batch continues.
 - Delivery is at-least-once, so `Handle` must be idempotent (upserts, replace-by-key, dedupe).
 
-Every listener's `Handle` requires tests beside its implementation, including success, failure/skip behavior, and idempotency. Broker decode and ack/redelivery semantics belong in the adapter's tests. Usecase tests do not replace listener tests. Full coverage and placement rules: [testing.md](./testing.md).
-
 ## Wiring in main
 
 The module's composition root exposes every listener it owns through one `Listeners` struct. Building a listener is wiring, not startup — nothing consumes yet.
