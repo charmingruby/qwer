@@ -6,6 +6,7 @@ These guides describe the architecture and engineering conventions for services 
 - [Architecture overview](./architecture.md) — runtime flow, request lifecycle, domain structure
 - [Infrastructure: Erebor](./platform.md) — library consumption, ownership boundaries, and application config
 - [Glossary](./glossary.md) — domain terms with source file links
+- [Lab examples](./examples.md) — folder layouts, request flows, and test placement
 - [Coding patterns](./coding-patterns.md) — complete implementation reference per layer
 - [Cross-module reads](./cross-module-reads.md) — the client-port pattern for inter-domain data
 - [External integrations](./external-integrations.md) — storage, email, cache, third-party APIs

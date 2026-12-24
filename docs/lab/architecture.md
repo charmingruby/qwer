@@ -90,6 +90,7 @@ Wire the module in `<domain>/<domain>.go`. Expose concrete read adapters to othe
 
 ## Related
 
+- [Lab examples](./examples.md) — real Ticket files and a second inbound mechanism layout
 - [Glossary](./glossary.md) — domain terms with source file links
 - [Infrastructure: Erebor](./platform.md) — library consumption, stores, observability, config, and ownership
 - [Coding patterns](./coding-patterns.md) — complete implementation reference per layer
