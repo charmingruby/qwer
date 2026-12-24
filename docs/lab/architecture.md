@@ -74,19 +74,7 @@ A mechanism is any transport the domain speaks:
 
 Transport handlers and their DTOs/protos live in their mechanism folder and are wired in `<domain>/<domain>.go`. Event contracts are the exception: they stay at the module root in `event/`, or in `internal/shared/event/` when shared across domains, never inside `delivery/` or `listener/`.
 
-**Messaging is always a delivery mechanism, but only inbound traffic triggers the `delivery/` split.** A consumer is inbound (listens, like HTTP receives requests) and counts as a transport. A producer is outbound (delivers events to another system) and stays injected as the `Publisher` port in the usecase — it does not receive traffic, so it never moves the module under `delivery/`. A domain that serves HTTP and consumes a queue keeps both under `delivery/` (`delivery/http/` + `delivery/listener/`); a domain that serves HTTP and only publishes stays flat (`http/`). Messaging never becomes a `client` integration.
-
 Inbound consumers are called **listeners** and are registered in `main`, one goroutine per topic. Shape and rules: [messaging.md](./messaging.md).
-
-### Repository and client shape
-
-`repository/` is concrete — no port interface, no subpackages. For the `client/` port-adapter shape, see [external-integrations.md](./external-integrations.md) (contract in `client/<capability>.go`, one file per provider in `client/<capability>/`). Reusable messaging transport adapters belong in Erebor when implemented; inbound domain listener packages stay in the domain's delivery folder.
-
-### External dependencies
-
-Storage, email, cache, third-party APIs — same shape as `client/`, reusable raw clients in Erebor, domain-facing ports and adapters scoped to who consumes them (domain-specific vs. shared). Messaging is excluded — it's a delivery mechanism, not a `client` integration; its reusable transport belongs in Erebor when needed. See [external-integrations.md](./external-integrations.md).
-
-Wire the module in `<domain>/<domain>.go`. Expose concrete read adapters to other domains from the same file. Shared domain language goes in `internal/shared/`. Reusable raw clients are consumed from Erebor.
 
 ## Related
 

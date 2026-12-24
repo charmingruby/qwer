@@ -78,15 +78,6 @@ Lab currently has no messaging implementation, and the pinned Erebor version doe
 
 When messaging is needed, define reusable broker clients, transport ports, and provider adapters in Erebor first and consume a published version. Event contracts, domain listeners, business error handling, and wiring remain in Lab. Do not create a local messaging infrastructure package as a fallback.
 
-## Adding a capability
-
-| You need... | Change |
-| --- | --- |
-| reusable transport, validation, observability, store, or provider behavior | implement in Erebor, publish, then update Lab |
-| a domain-facing integration contract or translation | domain `client/` port and adapter in Lab, backed by Erebor |
-| application configuration/defaults | root `config/`, using Erebor's loader |
-| business logic, SQL, application error mapping, or handlers | the responsible Lab domain/shared package |
-
 ## Verification
 
 After a dependency upgrade, verify application behavior rather than copying the library's test suite: HTTP validation and error contracts, persistence and transactions, and configuration loading. Run the checks in [testing.md](./testing.md).

@@ -14,19 +14,12 @@ Deliver a focused behavior change using the repository's current documented arch
 3. **Trace the existing path.** Inspect the affected behavior, dependencies, assembly, and tests using the architecture and terminology just established. Use existing code as implementation evidence, not as an override for explicit rules; surface disagreements that affect the change. Identify only the files that need changes, including assembly for new behavior. Inspect the working tree and preserve unrelated work.
 4. **Implement the smallest change.** Follow the established dependency direction, naming, error mapping, transaction handling, and assembly conventions. Reuse existing helpers after checking their signatures. Introduce only the structure required by the requested behavior; keep adjacent refactors outside the change.
 5. **Prove the behavior.** Add or update focused tests for changed behavior in enabled layers, including relevant failure paths and persisted effects. Use the layer that owns the behavior and check existing coverage before adding cases. Skip dedicated tests for disabled layers unless explicitly requested. For a bug fix, include a regression case in an enabled layer that exposes the failure, when one applies. Follow the repository's test isolation and dependency conventions rather than inventing a second testing strategy.
-6. **Verify and inspect.** Discover verification commands in the current repository instructions and executable configuration. Run relevant tests and required project checks, inspecting any formatting changes. Run a broader suite when required by repository guidance or shared-code impact. Report missing tools or infrastructure as blockers, not successful checks. Review the final diff against the requested behavior.
+6. **Verify and inspect.** Discover verification commands in the current repository instructions and executable configuration. Run relevant tests and required project checks, inspecting any formatting changes. Run a broader suite when required by repository guidance or shared-code impact. Report missing tools or infrastructure as blockers, not successful checks. Review the final diff against the requested behavior and the [Lab coding patterns](references/lab/coding-patterns.md).
 
 Resolve service references from the active repository. Discover current locations, helpers, and commands from repository sources; report missing references rather than inventing replacements.
 
 ## Documentation updates
 
 If behavior or a caller-facing contract changes, update the affected durable documentation. Update the shared Lab guides in qwer when a Lab convention changes. Keep service-specific rules in the service repository. Record an architectural decision only when the change actually requires one; implementation plans and scratch notes stay outside the worktree.
-
-## Completion
-
-- Review the changed module against the [Lab coding patterns](references/lab/coding-patterns.md).
-- Changed contracts, transactions, integration failures, and wiring have been checked where applicable.
-- Relevant tests and project checks have recorded results; unexecuted checks are clearly identified.
-- The final diff contains only the requested change and directly necessary supporting changes.
 
 Hand off with the outcome, the important changed paths, verification results, and remaining limitations. Commit or push only when requested.
