@@ -4,6 +4,49 @@ Implementation reference for a domain feature. Rules below are the pattern; code
 
 > **Module structure**: see [architecture.md](./architecture.md).
 
+## Module layout
+
+The [Ticket module](https://github.com/charmingruby/lab/tree/main/internal/ticket) is an HTTP-only domain. This tree shows the files involved in wiring the module, creating a ticket, and testing that flow.
+
+```text
+internal/ticket/
+├── ticket.go
+├── client/
+│   ├── notifier.go
+│   └── notifier/console.go
+├── http/endpoint/
+│   ├── endpoint.go
+│   ├── create_ticket_v1.go
+│   └── create_ticket_v1_test.go
+├── model/ticket.go
+├── public/ticket_reader.go
+├── repository/
+│   ├── ticket_repository.go
+│   └── transaction_manager.go
+└── usecase/
+    ├── usecase.go
+    ├── create_ticket.go
+    ├── create_ticket_test.go
+    ├── get_ticket.go
+    └── assign_ticket.go
+```
+
+For ticket creation, `ticket.go` constructs dependencies, `usecase/usecase.go` receives them, and `http/endpoint/endpoint.go` registers the route. The request then goes through `create_ticket_v1.go`, `usecase/create_ticket.go`, and `TicketRepository.Create`. The use case calls `model.NewTicket` to enforce domain invariants before persisting the ticket.
+
+### Adding a second inbound mechanism
+
+A domain that already serves HTTP and starts consuming an event moves both transports under `delivery/`.
+
+```text
+internal/order/
+├── delivery/
+│   ├── http/endpoint/
+│   └── listener/on_payment_confirmed_v1/
+└── event/
+```
+
+The event contract stays in `event/`. Outbound publishing alone leaves the HTTP layout flat. See [delivery layout](./architecture.md#delivery-mechanism-layout) and [messaging](./messaging.md).
+
 ## Readability
 
 - Separate logical steps with a blank line: setup, validation, domain work, persistence/publishing, and response/return. This applies to constructors, handlers, usecases, adapters, and tests.
@@ -112,51 +155,40 @@ The golden source in `internal/<domain>/repository/`. No interface, no subpackag
 - ❌ No per-method timeout boilerplate — the helpers already bound reads and writes.
 - ❌ No repository interface for a second database — a new system of record means a toolkit in Erebor plus a new concrete repository in Lab.
 
-```go
-// internal/<domain>/repository/<aggregate>_repository.go
-const (
-	find<Aggregate>ByIDQuery = "find <aggregate> by id"
-	update<Aggregate>Query   = "update <aggregate>"
-)
+Excerpt from [`ticket_repository.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/ticket_repository.go) showing the insert across declaration, preparation, and execution.
 
-var <aggregate>Queries = map[string]string{
-	find<Aggregate>ByIDQuery: `
-		SELECT * FROM <aggregates>
-		WHERE
-			id=$1 AND
-			deleted_at IS NULL`,
-	update<Aggregate>Query: `
-		UPDATE <aggregates>
-		SET
-			name=$1,
-			updated_at=$2
-		WHERE
-			id=$3 AND
-			deleted_at IS NULL`,
+```go
+const createTicketQuery = "create ticket"
+
+var ticketQueries = map[string]string{
+	createTicketQuery: `
+		INSERT INTO tickets
+			(id, title, description, status, priority, created_at)
+		VALUES
+			($1, $2, $3, $4, $5, $6)`,
 }
 
-type <Aggregate>Repository struct {
+type TicketRepository struct {
 	stmts *postgrex.Statements
 }
 
-func New<Aggregate>Repository(db postgrex.Querier) (*<Aggregate>Repository, error) {
-	stmts, err := postgrex.Prepare(db, <aggregate>Queries)
+func NewTicketRepository(db postgrex.Querier) (*TicketRepository, error) {
+	stmts, err := postgrex.Prepare(db, ticketQueries)
 	if err != nil {
 		return nil, err
 	}
 
-	return &<Aggregate>Repository{stmts: stmts}, nil
+	return &TicketRepository{stmts: stmts}, nil
 }
 
-func (r *<Aggregate>Repository) FindByID(ctx context.Context, id string) (*model.<Aggregate>, error) {
-	return postgrex.One[model.<Aggregate>](ctx, r.stmts, find<Aggregate>ByIDQuery, id)
-}
-
-func (r *<Aggregate>Repository) Update(ctx context.Context, aggregate *model.<Aggregate>) error {
-	return postgrex.Exec(ctx, r.stmts, update<Aggregate>Query,
-		aggregate.Name,
-		aggregate.UpdatedAt,
-		aggregate.ID,
+func (r *TicketRepository) Create(ctx context.Context, ticket *model.Ticket) error {
+	return postgrex.Exec(ctx, r.stmts, createTicketQuery,
+		ticket.ID,
+		ticket.Title,
+		ticket.Description,
+		ticket.Status,
+		ticket.Priority,
+		ticket.CreatedAt,
 	)
 }
 ```
@@ -200,7 +232,7 @@ func (t *TransactionManager) Transact(ctx context.Context, fn func(Transaction) 
 
 ## 3. usecase
 
-One file per implemented use case, plus the concrete `Usecase` struct in `usecase/usecase.go`. It takes the concrete repository and transaction manager plus client ports.
+Create `usecase/usecase.go` for the concrete `Usecase` struct and its `New` constructor. Give each business operation its own file beside it, such as `create_ticket.go` or `assign_ticket.go`.
 
 **Rules:**
 
@@ -217,7 +249,29 @@ One file per implemented use case, plus the concrete `Usecase` struct in `usecas
 - ✅ Endpoints/listeners map inbound DTOs to usecase inputs. Usecases may construct outbound events using contract types from the module's root `event/` or `internal/shared/event/`, never from a delivery or usecase package. Contract ownership: [messaging.md](./messaging.md#event-contracts).
 - ❌ No raw storage handle — the concrete repository only.
 
-Source: [internal/ticket/usecase/](https://github.com/charmingruby/lab/tree/main/internal/ticket/usecase/), [internal/ticket/usecase/usecase.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go)
+### [Usecase constructor](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go)
+
+```go
+type Usecase struct {
+	ticketRepo *repository.TicketRepository
+	txManager  *repository.TransactionManager
+	notifier   client.Notifier
+}
+
+func New(
+	ticketRepo *repository.TicketRepository,
+	txManager *repository.TransactionManager,
+	notifier client.Notifier,
+) *Usecase {
+	return &Usecase{
+		ticketRepo: ticketRepo,
+		txManager:  txManager,
+		notifier:   notifier,
+	}
+}
+```
+
+### Operation examples
 
 Simple case — adapted from `create_ticket.go` to illustrate a scalar return for a single ID:
 
@@ -258,7 +312,7 @@ func (u *Usecase) GetTicket(ctx context.Context, ticketID string) (*model.Ticket
 }
 ```
 
-Transactional case — `assign_ticket.go` (shape only; the real file also sends a best-effort notification after commit, which never fails the usecase):
+Transactional case — [`assign_ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/assign_ticket.go) (shape only; the real file also sends a best-effort notification after commit, which never fails the usecase):
 
 ```go
 func (u *Usecase) AssignTicket(
@@ -363,9 +417,16 @@ func (e *Endpoint) CreateTicketV1(w http.ResponseWriter, r *http.Request) {
 
 ---
 
-## 5. Wiring — `<domain>/<domain>.go`
+## 5. Wiring entry points
 
-Composition root. Build the transaction manager, repositories, usecases; hand the router to the endpoint, which registers its own routes.
+`main` starts and stops the process and owns shared resources such as the database and transport servers. Each domain's `<domain>.go` constructs its repositories, transaction manager, adapters, and usecase. It passes that usecase to the domain's inbound handlers or public readers.
+
+| Entry point | Where to configure it |
+| --- | --- |
+| HTTP | `main` creates the server and passes its router to the domain. `http/endpoint/endpoint.go` groups routes by version and binds verbs, handlers, and route middleware. |
+| gRPC | `main` owns the gRPC server. The domain wires a handler backed by its usecase and registers the service before the server starts. Keep request mapping in the gRPC handler package. |
+| Queue consumer | The domain returns its listeners. `main` connects each topic to the matching `Handle` and starts consumption under the process context. See the [registration example](./messaging.md#wiring-in-main). |
+| Cross-domain read | The producer's composition root constructs its public reader. The consumer takes it through its own port. See [cross-domain reads](./cross-module-reads.md). |
 
 **Rules:**
 
@@ -373,7 +434,20 @@ Composition root. Build the transaction manager, repositories, usecases; hand th
 - ✅ Concrete repository + client adapters wired here.
 - ❌ No wiring in usecases — declarative, top-down.
 
-Source: [internal/ticket/ticket.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/ticket.go)
+### HTTP startup and registration
+
+In [`cmd/api/main.go`](https://github.com/charmingruby/lab/blob/main/cmd/api/main.go), the process loads configuration, connects to PostgreSQL, creates the HTTP server, and mounts the domain before starting the server. This excerpt shows the registration step.
+
+```go
+srv, router := httpx.NewServer(cfg.Port)
+
+if err := ticket.New(router, db); err != nil {
+	log.Error("ticket: module error", "error", err)
+	return err
+}
+```
+
+[`ticket.New`](https://github.com/charmingruby/lab/blob/main/internal/ticket/ticket.go) wires the domain and hands the usecase to [`endpoint.New`](#4-httpendpoint), which registers the routes.
 
 ```go
 // internal/ticket/ticket.go
@@ -391,10 +465,15 @@ func New(r chi.Router, db *sqlx.DB) error {
 }
 ```
 
-Read adapters for other domains are assembled in the same file — shape owned by [cross-module-reads.md](./cross-module-reads.md), not duplicated here.
-
 ---
 
-## Structural changes
+## 6. Tests for a feature
 
-Not covered here — see [architecture.md](./architecture.md), [versioning.md](versioning.md), and [cross-module-reads.md](cross-module-reads.md). This file only covers the fixed layer order for implementing a single domain feature.
+Use the [project policy](./project-policy.md#testing) to select the layers and the [testing guide](./testing.md#required-coverage-and-placement) to place the tests.
+
+| Reference | What it covers |
+| --- | --- |
+| [`usecase/create_ticket_test.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/create_ticket_test.go) | Rejects an unsupported priority and verifies the initial state of a persisted ticket. |
+| [`http/endpoint/create_ticket_v1_test.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/create_ticket_v1_test.go) | Checks malformed JSON, maps a domain validation error to HTTP 422, and verifies that the HTTP 201 response identifies a stored ticket. |
+
+For wider structural changes, see [architecture](./architecture.md), [versioning](./versioning.md), and [cross-module reads](./cross-module-reads.md).
