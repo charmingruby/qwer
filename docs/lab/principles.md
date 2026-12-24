@@ -18,21 +18,7 @@ Use the terminology defined in [./glossary.md](./glossary.md).
 
 See [./architecture.md](./architecture.md) for delivery mechanisms, module boundaries, repositories, clients, and external integrations.
 
-## Domain structure
-
-Domains use a concrete golden source plus ports only for externals:
-
-```
-endpoint → usecase → repository (concrete golden source)
-                   → client (port) → adapter
-                   → model
-```
-
-Canonical spine — see [./architecture.md](./architecture.md#domain-structure).
-
-Follow the test conventions in [./testing.md](./testing.md).
-
-Each domain lives under `internal/<domain>/`. Shared domain language lives in `internal/shared/` (domain types and ports + adapters used by two or more domains — see the directory for the current set). Reusable infrastructure comes from [Erebor](https://github.com/charmingruby/erebor), an independent Go library consumed at a pinned published version. Anything infrastructure-like belongs in Erebor — never in Lab. Missing infrastructure or changes to it must be implemented and published in Erebor first, then consumed here. Do not recreate `internal/platform/`, copy library internals, or add re-export-only wrappers. Domain-facing ports/adapters, repositories, handlers, and application wiring stay in Lab. Application configuration lives in the root `config/` package and uses Erebor's environment loader. `pkg/` is reserved for code exposed to the outside world (e.g. public API contract).
+For infrastructure ownership and dependency rules, see [Infrastructure: Erebor](./platform.md). Follow the [test conventions](./testing.md).
 
 ## Taste
 

@@ -104,12 +104,3 @@ Typed environment configuration loaded at boot from the root `config/` package. 
 #### pkg (reserved)
 
 Code exposed to the outside world. Absent here — not for internal infra.
-
-## Practical shortcuts
-
-- If you see `port`, think "interface against an external provider."
-- If you see `adapter`, think "concrete implementation behind a client port."
-- If you see `usecase`, think "one business action, orchestrates everything."
-- If you see `delivery`, think "wrapper that only exists when the domain speaks two or more transports (e.g. `delivery/http/` + `delivery/listener/`)."
-- If you see `listener`, think "inbound queue consumer registered in `main` — flat at `<domain>/listener/on_<event>_v<n>/`, or `<domain>/delivery/listener/on_<event>_v<n>/` once HTTP is also present."
-- If you see `<domain>.go`, think "module wiring + cross-domain read assembly."

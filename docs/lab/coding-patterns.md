@@ -53,16 +53,7 @@ The event contract stays in `event/`. Outbound publishing alone leaves the HTTP 
 - Keep an operation and its immediate error check together (`value, err := ...` followed by `if err != nil`). After that error-handling block, add a blank line before the next logical step or final return.
 - Keep tightly related assignments together; do not put a blank line after every statement. Prefer whitespace over comments that merely label each step.
 
-```go
-func NewTicketRepository(db postgrex.Querier) (*TicketRepository, error) {
-	stmts, err := postgrex.Prepare(db, ticketQueries)
-	if err != nil {
-		return nil, err
-	}
-
-	return &TicketRepository{stmts: stmts}, nil
-}
-```
+See the constructor in the [repository example](#2-repository-golden-source-concrete).
 
 ## Constructors
 
@@ -425,7 +416,7 @@ func (e *Endpoint) CreateTicketV1(w http.ResponseWriter, r *http.Request) {
 | --- | --- |
 | HTTP | `main` creates the server and passes its router to the domain. `http/endpoint/endpoint.go` groups routes by version and binds verbs, handlers, and route middleware. |
 | gRPC | `main` owns the gRPC server. The domain wires a handler backed by its usecase and registers the service before the server starts. Keep request mapping in the gRPC handler package. |
-| Queue consumer | The domain returns its listeners. `main` connects each topic to the matching `Handle` and starts consumption under the process context. See the [registration example](./messaging.md#wiring-in-main). |
+| Queue consumer | The domain returns its listeners. `main` connects each topic to the matching `Handle` and starts consumption under the process context. See the [listener registration](./messaging.md#wiring-in-main). |
 | Cross-domain read | The producer's composition root constructs its public reader. The consumer takes it through its own port. See [cross-domain reads](./cross-module-reads.md). |
 
 **Rules:**

@@ -13,44 +13,9 @@ Source: [internal/ticket/http/endpoint/](https://github.com/charmingruby/lab/tre
 
 ## Example — v1 → v2
 
-A breaking change (e.g. `title` becomes `name`) adds a new endpoint file; the old one stays untouched.
-
-**1. [internal/ticket/http/endpoint/create_ticket_v1.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/create_ticket_v1.go)** — unchanged:
+If v2 changes the JSON field from `title` to `name`, map `request.Name` to `CreateTicketInput.Title` in `create_ticket_v2.go`. Both versions call the same usecase. Register both routes until v1 callers migrate.
 
 ```go
-type CreateTicketV1Request struct {
-	Title       string `json:"title"       validate:"required,min=1"`
-	Description string `json:"description" validate:"required,min=1"`
-	Priority    string `json:"priority"    validate:"required,min=1"`
-}
-
-func (e *Endpoint) CreateTicketV1(w http.ResponseWriter, r *http.Request) {
-	// ...calls e.uc.CreateTicket(...)
-}
-```
-
-**2. `http/endpoint/create_ticket_v2.go`** — new DTO + handler beside it, same use case:
-
-```go
-type CreateTicketV2Request struct {
-	Name        string `json:"name"        validate:"required,min=1"`
-	Description string `json:"description" validate:"required,min=1"`
-	Priority    string `json:"priority"    validate:"required,min=1"`
-}
-
-func (e *Endpoint) CreateTicketV2(w http.ResponseWriter, r *http.Request) {
-	// ...maps Name -> Title, same e.uc.CreateTicket(...)
-}
-```
-
-**3. [internal/ticket/http/endpoint/endpoint.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/endpoint.go)** — registers both until callers migrate, then drops v1:
-
-```go
-r.Route("/v1/tickets", func(r chi.Router) {
-	r.Post("/", ep.CreateTicketV1) // deprecated: remove once callers are on v2
-})
-
-r.Route("/v2/tickets", func(r chi.Router) {
-	r.Post("/", ep.CreateTicketV2)
-})
+r.Post("/v1/tickets/", ep.CreateTicketV1)
+r.Post("/v2/tickets/", ep.CreateTicketV2)
 ```

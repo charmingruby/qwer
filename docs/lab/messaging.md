@@ -11,17 +11,7 @@ Messaging is a delivery mechanism, not an integration. A domain speaks to a brok
 
 Never name a package, type, or file `subscriber` or `consumer` — those are broker concepts, not layer names. The broker itself is an adapter: Kafka, RabbitMQ, SQS all sit behind the same two ports.
 
-```go
-type Publisher interface {
-	Publish(ctx context.Context, topic, key string, event any) error
-}
-
-type Listener[T any] interface {
-	Listen(ctx context.Context, handle func(context.Context, T) error) error
-}
-```
-
-The reusable transport ports, provider adapters, and raw broker client belong in Erebor when implemented. Their public API and package layout must be defined there, not invented locally in Lab. Domain event contracts and handlers stay here. Ownership: [platform.md](./platform.md#messaging).
+For transport ownership and release steps, see [Infrastructure: Erebor](./platform.md#messaging).
 
 ## Event contracts
 
@@ -122,47 +112,7 @@ func (l *Listener) Handle(ctx context.Context, message order_created_v1.Message)
 
 ## Wiring in main
 
-The module's composition root exposes every listener it owns through one `Listeners` struct. Building a listener is wiring, not startup — nothing consumes yet.
-
-```go
-// <module>/<module>.go
-type Listeners struct {
-	OnOrderCreatedV1 *on_order_created_v1.Listener
-	OnOrderPaidV1    *on_order_paid_v1.Listener
-}
-
-func New(db *sqlx.DB, pub messaging.Publisher) (*Listeners, error) {
-	// repositories, transaction manager, usecase, then each listener
-}
-```
-
-`Listen` blocks — it loops over the topic until the context is canceled. **Register each listener in `main`, one goroutine per topic.** Two listeners in the same goroutine means the second topic is never consumed.
-
-```go
-// cmd/<service>/main.go
-listeners, err := <module>.New(db, pub)
-if err != nil {
-	return err
-}
-
-shutdownErrCh := make(chan error, 1)
-
-go func() {
-	if err := listener.New[order_created_v1.Message](reader(order_created_v1.Topic)).
-		Listen(ctx, listeners.OnOrderCreatedV1.Handle); err != nil {
-		shutdownErrCh <- err
-	}
-}()
-
-go func() {
-	if err := listener.New[order_paid_v1.Message](reader(order_paid_v1.Topic)).
-		Listen(ctx, listeners.OnOrderPaidV1.Handle); err != nil {
-		shutdownErrCh <- err
-	}
-}()
-```
-
-The same `ctx` from `signal.NotifyContext` stops every listener on SIGINT/SIGTERM. A failing listener pushes to the error channel so `main` exits non-zero instead of dying silently. Resource cleanup (DB, broker clients) stays in `shutdown`.
+Build each domain listener in the module's composition root and register it in `main`. Because consumption blocks, run one goroutine per topic. Use the application's `signal.NotifyContext` context to stop all listeners on shutdown. Report listener failures to `main` so it can shut down, clean up database and broker resources, and exit non-zero.
 
 ## Related
 

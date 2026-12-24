@@ -12,7 +12,7 @@ My personal collection of agent skills.
 | [`lab-impl`](skills/lab-impl/SKILL.md) | Implement a feature, fix a bug, or change behavior in a Lab service. |
 | [`qwer-update`](skills/qwer-update/SKILL.md) | Replace installed qwer skills with the latest versions from `main`. |
 
-See the [shared Git workflow conventions](docs/workflow.md).
+See the [shared Git workflow conventions](skills/git-workflow/references/workflow.md).
 
 ## Install
 
