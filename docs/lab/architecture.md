@@ -19,7 +19,7 @@ Source: [internal/ticket/ticket.go](https://github.com/charmingruby/lab/blob/mai
 - `internal/<domain>/` — one ports-and-adapters module per bounded context.
   - `<domain>.go` — composition root (wires everything, including cross-domain read assembly)
   - `http/endpoint/` — request DTO + handler + versioned route registration (in `New`)
-  - `usecase/` — business actions, one file per use case
+  - `usecase/` — [`usecase.go` for shared dependencies and one file per business action](./coding-patterns.md#3-usecase)
   - `model/` — entities, invariants, state changes
   - `event/` — module-owned versioned event contracts, outside `delivery/`; contracts used by two or more domains live in `internal/shared/event/`. Shape owned by [messaging.md](./messaging.md#event-contracts).
   - `repository/` — the golden source, concrete (no interface). Queries are prepared once in the constructor and executed through the store's helpers (for SQL, `postgrex.One`, `Many`, `Exec`, `ExecReturning`).
@@ -90,7 +90,6 @@ Wire the module in `<domain>/<domain>.go`. Expose concrete read adapters to othe
 
 ## Related
 
-- [Lab examples](./examples.md) — real Ticket files and a second inbound mechanism layout
 - [Glossary](./glossary.md) — domain terms with source file links
 - [Infrastructure: Erebor](./platform.md) — library consumption, stores, observability, config, and ownership
 - [Coding patterns](./coding-patterns.md) — complete implementation reference per layer
