@@ -220,8 +220,6 @@ One file per implemented use case, plus the concrete `Usecase` struct in `usecas
 
 Source: [internal/ticket/usecase/](https://github.com/charmingruby/lab/tree/main/internal/ticket/usecase/), [internal/ticket/usecase/usecase.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go)
 
-When `testing.usecase` is enabled, cover changed business behavior with focused tests in the usecase package. See [testing.md](./testing.md#required-coverage-and-placement).
-
 Simple case — adapted from `create_ticket.go` to illustrate a scalar return for a single ID:
 
 ```go
@@ -312,8 +310,6 @@ One delivery mechanism. Parse the request, call the use case, write the response
 - ❌ No business logic or repository access in the endpoint. ❌ Don't hand-roll decode/validate.
 
 Source: [internal/ticket/http/endpoint/endpoint.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/endpoint.go), [internal/ticket/http/endpoint/create_ticket_v1.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/create_ticket_v1.go)
-
-When `testing.delivery` is enabled, cover changed transport behavior with focused tests beside the endpoint. See [testing.md](./testing.md#required-coverage-and-placement).
 
 ```go
 // internal/ticket/http/endpoint/endpoint.go

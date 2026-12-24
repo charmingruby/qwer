@@ -25,7 +25,6 @@ If behavior or a caller-facing contract changes, update the affected durable doc
 ## Completion
 
 - Review the changed module against the [Lab coding patterns](references/lab/coding-patterns.md).
-- Every requested behavior has an implementation. Cover changed behavior according to the active test policy and report unresolved verification blockers.
 - Changed contracts, transactions, integration failures, and wiring have been checked where applicable.
 - Relevant tests and project checks have recorded results; unexecuted checks are clearly identified.
 - The final diff contains only the requested change and directly necessary supporting changes.
