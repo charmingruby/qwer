@@ -4,52 +4,36 @@ Read this entire guide for every implementation task, regardless of affected lay
 
 ## Principles
 
-This template encodes a single idea: **ports and adapters, nothing else.** Every domain follows the same dependency spine, every layer has exactly one job, every file lives where the pattern says it lives. Do not introduce machinery because it looks architecturally impressive. Understand the real constraint, then fight for the smallest model that makes the correct behavior unsurprising.
-
-Channel both "measure twice, cut once" and "yagni." Fight scope creep. Try to honor the dev's intent in both a minimal and realistic fashion.
-
-The rest of this document is meant to help you navigate the codebase and make changes effectively. Think of these instructions less as "hard rules," more as "good defaults." The developer's preferences should be able to override anything here.
-
-Use the terminology defined in [./glossary.md](glossary.md).
+Use ports and adapters and add only the structure the behavior needs. Apply the active project's explicit instructions and policy where they govern. Architectural rules are requirements. Taste describes defaults. If instructions conflict over expected behavior or an architectural boundary, resolve the conflict before editing the affected code. Get explicit approval before departing from a required boundary.
 
 ### Architectural rules
 
-1. **Never skip the usecase.** The usecase owns business validation, transaction boundaries, and error mapping. Skipping it means scattered logic, no transaction safety, and tests that cannot isolate behavior.
-2. **Never import another domain's internals.** Use its `public` reader instead (the consumer declares its own interface). Cross-module imports create invisible coupling and make it impossible to change one domain without breaking another.
-3. **Never add layers that do not exist.** The pattern is endpoint → usecase → repository (concrete golden source) + client ports → adapters. The golden source has no interface — postgres is effectively immutable. Only external integrations get a port, as an anti-corruption layer. Extra layers do not add safety; they add surface area for bugs. `client/` is outbound only; exposed reads live in `public/`.
-4. **Validate payloads only at the edge.** Parsing, required fields, empty values, and structural/format checks belong at the receiving boundary (HTTP endpoint, listener, or equivalent), using Erebor helpers where available. Do not repeat these checks in usecases, models, or repositories. Business validation and domain invariants still belong in the usecase/model. See [validation boundaries](implementation.md#validation-boundaries).
-
-See [./architecture.md](architecture.md) for delivery mechanisms, module boundaries, repositories, clients, and external integrations.
-
-For infrastructure ownership and dependency rules, see [Infrastructure: Erebor](platform.md). Follow the [test conventions](implementation.md#testing).
+1. Route inbound and public entry points through a usecase. The usecase owns business validation, transaction boundaries, and application error mapping.
+2. Use the producer's public reader for cross-domain reads. The consumer owns the port and must not import the producer's internals.
+3. Use a concrete repository for the system of record. Use consumer-owned ports for outbound integrations and cross-domain reads. Keep outbound dependencies in `client/` and exposed readers in `public/`.
+4. Validate payload shape at the receiving edge. Apply business validation and invariants in the usecase or model. See [Validation boundaries](#validation-boundaries).
 
 ### Taste
 
 - Complexity belongs at the adapter boundary. Usecases stay pure, endpoints stay thin.
-- Inferred types over annotations. `any` is the enemy.
+- Prefer inferred types where clear and use concrete types when the contract has a known shape.
 - Comments describe how a thing is used, and move when the code moves. Use them mostly to describe functions, not to annotate every line of behavior.
-- If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it.
 
 ### When in doubt
 
-1. Follow the pattern in the [reference ticket module](https://github.com/charmingruby/lab/tree/main/internal/ticket).
-2. If `internal/ticket/` doesn't cover the case, pick the option that adds the least new structure.
+Use the active service's code to find an existing shape that follows these rules. Consult [Examples](examples.md) via the skill's triggers if the shape is unclear. Where the rules leave a choice, use the least new structure.
 
 ## Project policy
 
-The root `lab.yml` declares project-specific settings. Read it before planning changes and apply the sections relevant to the task alongside the project's documented instructions and the [Lab guides](README.md).
+Read root `lab.yml` if present. It declares project-specific settings.
 
 ### Test flags
 
-Each value is a boolean. When a layer is enabled, add or update focused tests there for changed behavior that the layer owns. Reuse existing coverage when it already proves the outcome. When a layer is disabled, skip adding or updating tests dedicated to that layer unless the task explicitly requests them. Keep running the existing tests required to verify the change.
+The boolean test flags are `usecase`, `delivery`, and `repository`. When a layer is enabled, add or update focused tests there for changed behavior that the layer owns. Reuse existing coverage when it already proves the outcome. When a layer is disabled, skip adding or updating tests dedicated to that layer unless the task explicitly requests them. Keep running the existing tests required to verify the change.
 
 If the manifest or its `testing` section is absent, follow the project's documented test policy and the applicable QWER conventions. A declared `testing` section must provide all three flags. If a flag is missing or its value is invalid, report the problem and follow the documented policy for that layer.
 
-See [Testing](implementation.md#testing) for behavior to cover, test placement, and verification. See [Coding patterns](implementation.md) for implementation conventions.
-
 ## Testing
-
-Use the [project policy](implementation.md#test-flags) to decide which layers receive new or updated tests.
 
 ### Required coverage and placement
 
@@ -59,7 +43,7 @@ Use the [project policy](implementation.md#test-flags) to decide which layers re
 | `delivery` | Input parsing and validation, response and error mapping, and observable effects specific to the transport. | `http/endpoint/<action>_v<n>_test.go`, or beside the gRPC handler or listener |
 | `repository` | Mapping, queries, or database guarantees whose behavior is exercised directly through the repository. | `repository/<aggregate>_repository_test.go` |
 
-A usecase or delivery test can use PostgreSQL and assert persisted state even when `repository` is `false`. Choose the layer that exposes the behavior directly. For example, a test with PostgreSQL can prove that concurrent saves with the same revision yield one success and one conflict. A delivery test can prove that a conflict maps to HTTP 409 without reproducing the concurrent execution.
+A usecase or delivery test can use PostgreSQL and assert persisted state even when `repository` is `false`. Choose the layer that exposes the behavior directly.
 
 A publishing endpoint must prove publication when that is part of its contract. Listener tests cover the event mapping and relevant failure, skip, or idempotency behavior. Broker-specific decoding and ack/redelivery belong at the adapter boundary.
 
@@ -79,7 +63,7 @@ When a module uses multiple inbound mechanisms, put the transport paths under `d
 
 ### Executable HTTP calls
 
-Document exposed HTTP operations as individual calls under `api/<module>/`. Follow [Executable API documentation](api.md) for layout, variables, and execution. These files are request documentation; behavior coverage stays in the tests above.
+Document exposed HTTP operations as individual calls under `api/<module>/`. Follow [Executable API documentation](api.md) for layout, variables, and execution.
 
 ## Common rules
 
@@ -88,8 +72,6 @@ Document exposed HTTP operations as individual calls under `api/<module>/`. Foll
 - Separate logical steps with a blank line: setup, validation, domain work, persistence/publishing, and response/return. This applies to constructors, handlers, usecases, adapters, and tests.
 - Keep an operation and its immediate error check together (`value, err := ...` followed by `if err != nil`). After that error-handling block, add a blank line before the next logical step or final return.
 - Keep tightly related assignments together; do not put a blank line after every statement. Prefer whitespace over comments that merely label each step.
-
-See the constructor in the [repository example](examples.md#repository).
 
 ### Constructors
 
@@ -121,7 +103,7 @@ The golden source in `internal/<domain>/repository/`. No interface, no subpackag
 - ✅ The constructor takes the store's querier (for SQL, `postgrex.Querier`), so the same repository works over a pool or a transaction.
 - ✅ Methods delegate to the store helpers (for SQL, `postgrex.One[T]`, `Many[T]`, `Exec`, `ExecReturning`).
 - ✅ All methods take `context.Context` first and return the model or count.
-- ✅ Map full records directly to the tagged model when the stored shape matches it. See [model rules](implementation.md#model).
+- ✅ Map full records directly to the tagged model when the stored shape matches it. See [model rules](#model).
 - ✅ Not-found returns `(nil, nil)`.
 - ❌ No interface for the golden source — usecases take the concrete repository.
 - ❌ No per-method timeout boilerplate — the helpers already bound reads and writes.
@@ -132,14 +114,14 @@ The golden source in `internal/<domain>/repository/`. No interface, no subpackag
 Create `usecase/usecase.go` for the concrete `Usecase` struct and its `New` constructor. Give each business operation its own file beside it, such as `create_ticket.go` or `assign_ticket.go`.
 
 - ✅ Keep each usecase self-contained: its input and output contracts and operation-specific orchestration live in its own file. When a struct is needed, name it `<Verb><Resource>Input` / `<Verb><Resource>Output`.
-- ✅ Prefer a direct scalar parameter or return (`string`, `int`, `bool`, etc.) when only one value is needed. A model can be returned directly or included in an output without copying its fields. An input alias to a model input is valid when both are exactly the same contract (see `CreateTicketInput`). The reference's existing operation-specific one-field structs remain valid; the examples below show the preferred scalar form for new operations.
+- ✅ Prefer a direct scalar parameter or return (`string`, `int`, `bool`, etc.) when only one value is needed. A model can be returned directly or included in an output without copying its fields. An input alias to a model input is valid when both are exactly the same contract (see `CreateTicketInput`). The reference's existing operation-specific one-field structs remain valid; the [usecase examples](examples.md#usecase) show the preferred scalar form for new operations.
 - ❌ No generic input/output DTOs or shared helper files for usecase flows. Keep operation-specific steps in the operation; put reusable business rules in the owning model or shared domain package, not a workflow helper. This does not replace the established transaction manager, repositories, clients, or error mapping.
-- ❌ No repeated payload validation (required/empty fields, structural or format checks) or payload validation tags on inputs. The receiving edge owns these; business validation remains here and in the model. See [validation boundaries](implementation.md#validation-boundaries).
+- ❌ No repeated payload validation (required/empty fields, structural or format checks) or payload validation tags on inputs. The receiving edge owns these; business validation remains here and in the model. See [validation boundaries](#validation-boundaries).
 - ✅ Infra failures wrap as internal errors with `customerr.Internal(message, err)`.
 - ✅ Domain outcomes map: missing → `NotFound`, duplicate → `Conflict`, invalid → `Validation`.
-- ✅ Atomic writes (multi-repo or read-modify-write) go through the transaction manager. See [architecture.md](implementation.md#transaction-safety).
+- ✅ Atomic writes (multi-repo or read-modify-write) go through the transaction manager. See [Transaction safety](#transaction-safety).
 - ✅ One `*Usecase` built with `New(...)`, shared by endpoints and public readers.
-- ✅ Best-effort side effects (e.g. notifier) stay outside the transaction and never fail the usecase — log and continue. Best-effort describes failure handling, not asynchronous execution. If you write a test for the failure path, use the `memory.go` fake, see [testing.md](implementation.md#testing).
+- ✅ Best-effort side effects (e.g. notifier) stay outside the transaction and never fail the usecase — log and continue. Best-effort describes failure handling, not asynchronous execution. If you write a test for the failure path, use the `memory.go` fake, see [Testing](#testing).
 - ❌ No interface on the usecase — a single implementation needs no port.
 - ✅ Endpoints/listeners map inbound DTOs to usecase inputs. Usecases may construct outbound events using contract types from the module's root `event/` or `internal/shared/event/`, never from a delivery or usecase package. Contract ownership: [messaging.md](messaging.md#event-contracts).
 - ❌ No raw storage handle — the concrete repository only.
@@ -151,9 +133,9 @@ One delivery mechanism. Parse the request, call the use case, write the response
 - ✅ Each endpoint owns its request and response DTOs (when applicable), declared beside its handler in its own file. Name them for the operation/resource and version, such as `<Action>V<N>Request` and `<Action>V<N>Response`; the reference read endpoint also uses `TicketV1Response` in `get_ticket_v1.go`. Add validation tags to body request DTOs. Empty responses and requests without bodies do not need artificial DTOs.
 - ✅ Keep parsing, validation, input mapping, the usecase call, and response mapping in the handler.
 - ❌ No shared endpoint DTOs, anonymous request/response structs, or shared helper files for endpoint-specific flows. Use existing reusable Erebor transport helpers and the established error mapping; keep route registration in `endpoint.go`.
-- ✅ Validate payload presence, required/non-empty fields, and structure/format only at this edge, through Erebor helpers, before mapping to usecase input. Do not move business rules into DTO validation. See [validation boundaries](implementation.md#validation-boundaries).
+- ✅ Validate payload presence, required/non-empty fields, and structure/format only at this edge, through Erebor helpers, before mapping to usecase input. Do not move business rules into DTO validation. See [validation boundaries](#validation-boundaries).
 - ✅ Setters answer "created", reads answer "ok".
-- ✅ Every application error goes to `customerr.HandleHTTPErr` (typed errors map to statuses per [architecture.md](implementation.md#error-flow); missing path params use `httpx.WriteBadRequest`).
+- ✅ Every application error goes to `customerr.HandleHTTPErr` (typed errors map to statuses per [Error flow](#error-flow); missing path params use `httpx.WriteBadRequest`).
 - ✅ Path params via Erebor's `httpx.GetPathParam`.
 - ✅ Group routes per aggregate under their API version in `New(r chi.Router, uc *usecase.Usecase)` (e.g. `/v1/...`); see [versioning.md](versioning.md).
 - ❌ No business logic or repository access in the endpoint. ❌ Don't hand-roll decode/validate.

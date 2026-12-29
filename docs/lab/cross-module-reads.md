@@ -10,7 +10,7 @@ The consumer declares its own port interface (the methods it needs) and codes on
 
 ## Example — `ticket` exposes `TicketReader` (same shape for any `<domain>`)
 
-**1. The concrete reader** — [internal/ticket/public/ticket_reader.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/public/ticket_reader.go) — no interface, thin struct over a use case. The example uses the preferred scalar usecase input described in [coding patterns](./coding-patterns.md#3-usecase):
+**1. The concrete reader** — [internal/ticket/public/ticket_reader.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/public/ticket_reader.go) — no interface, thin struct over a use case. The example uses the preferred scalar usecase input described in [coding patterns](implementation.md#usecase):
 
 ```go
 type TicketReader struct {

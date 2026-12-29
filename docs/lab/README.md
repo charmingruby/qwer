@@ -1,8 +1,8 @@
 # Lab guides
 
-The [Lab reference](https://github.com/charmingruby/lab) remains the architectural source of truth; correct guides that diverge from its reference module. A derived service need not retain that module.
+Start with [Implementation](implementation.md) for the rules that apply to every change. [Examples](examples.md) shows those rules in practice. The `lab-docs` skill owns reading selection. The `lab-impl` skill owns the implementation workflow.
 
-For agent work, `lab-docs` owns reading selection. Every implementation reads [Implementation](implementation.md) in full. [Examples](examples.md) are grouped by subject; specialized guides load through explicit, cumulative triggers in the skill. Existing principles, policy, testing, and coding-pattern links remain compatibility entry points.
+The [Lab reference project](https://github.com/charmingruby/lab) illustrates the architecture. Derived services may have entirely different domains. The old principles, project policy, testing and coding-pattern pages preserve existing links. Use the implementation guide for the maintained rules.
 
 ## Specialized guides
 

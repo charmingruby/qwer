@@ -32,6 +32,6 @@ hurlfmt --check api/*/*.hurl
 
 For a multi-service layout, adjust the formatting glob to `api/*/*/*.hurl`. Taskfile shortcuts may wrap these commands. Do not run the collection as an ordered test suite or require response captures and assertions for API documentation.
 
-Update the relevant request files alongside HTTP contract changes. Validate syntax with `hurlfmt --check` and exercise the affected call against the real service when available; report missing infrastructure separately from successful checks. Required behavior tests remain governed by [Testing](testing.md).
+Update the relevant request files alongside HTTP contract changes. Validate syntax with `hurlfmt --check` and exercise the affected call against the real service when available; report missing infrastructure separately from successful checks. Required behavior tests remain governed by [Testing](implementation.md#required-coverage-and-placement).
 
 Reference collection: [Lab API calls](https://github.com/charmingruby/lab/tree/main/api).

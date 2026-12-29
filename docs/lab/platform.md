@@ -50,7 +50,7 @@ Repositories use `github.com/charmingruby/erebor/store/postgrex` directly. The g
 - A different system-of-record database requires an Erebor toolkit and a concrete repository implementation, not an adapter swap.
 - Cache, email, object storage, and third-party APIs are consumed integrations, not the golden source. Their domain-facing ports and adapters stay in Lab; reusable provider clients belong in Erebor.
 
-Repository usage: [coding-patterns.md](./coding-patterns.md#2-repository-golden-source-concrete).
+Repository usage: [coding-patterns.md](implementation.md#repository).
 
 ## Observability
 
@@ -80,11 +80,11 @@ When messaging is needed, define reusable broker clients, transport ports, and p
 
 ## Verification
 
-After a dependency upgrade, verify application behavior rather than copying the library's test suite: HTTP validation and error contracts, persistence and transactions, and configuration loading. Run the checks in [testing.md](./testing.md).
+After a dependency upgrade, verify application behavior rather than copying the library's test suite: HTTP validation and error contracts, persistence and transactions, and configuration loading. Run the checks in [testing.md](implementation.md#verification).
 
 ## Related
 
 - [Architecture](./architecture.md) — application boundaries and dependency spine
 - [Messaging](./messaging.md) — publishers, listeners, event contracts
 - [External integrations](./external-integrations.md) — domain ports and adapters
-- [Coding patterns](./coding-patterns.md) — concrete repository usage
+- [Coding patterns](implementation.md#repository) — concrete repository usage

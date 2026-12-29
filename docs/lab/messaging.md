@@ -72,7 +72,7 @@ if err := u.pub.Publish(ctx, order_created_v1.Topic, order.ID, order_created_v1.
 Each consumed event version gets a package, such as `listener/on_order_created_v1/`. Keep `Listener`, `New`, and `Handle` in its `listener.go`. A breaking payload change adds `on_order_created_v2` alongside v1. See [delivery layout examples](./architecture.md#delivery-mechanism-layout) for where `listener/` goes.
 
 - `Listener` is the struct, `New(deps...) *Listener` the constructor, `Handle(ctx, <event>.Message) error` the only entry point the transport calls.
-- `New` assigns injected dependencies without checking them for `nil`; correct wiring belongs to the composition root. Return an error only if construction performs an operation that can actually fail, not for dependency-presence guards. See [coding-patterns.md](./coding-patterns.md#constructors).
+- `New` assigns injected dependencies without checking them for `nil`; correct wiring belongs to the composition root. Return an error only if construction performs an operation that can actually fail, not for dependency-presence guards. See [coding-patterns.md](implementation.md#constructors).
 - The domain listener package never owns the wire type and never imports the broker SDK — the reusable Erebor transport adapter, once implemented, decodes and calls `Handle`.
 - Keep `Handle` thin: map the event to usecase input and delegate. Repositories, transactions, and business state machines stay behind the usecase. Broker types stay inside the adapter.
 

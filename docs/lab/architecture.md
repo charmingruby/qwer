@@ -20,7 +20,7 @@ Source: [internal/ticket/ticket.go](https://github.com/charmingruby/lab/blob/mai
 - `internal/<domain>/` — one ports-and-adapters module per bounded context.
   - `<domain>.go` — composition root (wires everything, including cross-domain read assembly)
   - `http/endpoint/` — request DTO + handler + versioned route registration (in `New`)
-  - `usecase/` — [`usecase.go` for shared dependencies and one file per business action](./coding-patterns.md#3-usecase)
+  - `usecase/` — [`usecase.go` for shared dependencies and one file per business action](implementation.md#usecase)
   - `model/` — entities, invariants, state changes
   - `event/` — module-owned versioned event contracts, outside `delivery/`; contracts used by two or more domains live in `internal/shared/event/`. Shape owned by [messaging.md](./messaging.md#event-contracts).
   - `repository/` — the golden source, concrete (no interface). Queries are prepared once in the constructor and executed through the store's helpers (for SQL, `postgrex.One`, `Many`, `Exec`, `ExecReturning`).
@@ -78,7 +78,7 @@ Inbound consumers are called **listeners** and are registered in `main`, one gor
 
 - [Glossary](./glossary.md) — domain terms with source file links
 - [Infrastructure: Erebor](./platform.md) — library consumption, stores, observability, config, and ownership
-- [Coding patterns](./coding-patterns.md) — complete implementation reference per layer
+- [Coding patterns](implementation.md) — complete implementation reference per layer
 - [External integrations](./external-integrations.md) — storage, email, cache, third-party APIs
 - [Messaging](./messaging.md) — event contracts, publishers, listeners, wiring in `main`
 - [Versioning](./versioning.md) — endpoint-level versioning
