@@ -31,7 +31,7 @@ Before handoff, apply the [model rules](references/lab/coding-patterns.md#1-mode
 
 ## HTTP API documentation
 
-For changes to exposed HTTP operations, read [Executable API documentation](references/lab/api.md). Maintain successful and relevant failure scenarios in `api/<module>/*.hurl` in the same change. Each file defines its local URL variable and prepares its own prerequisites. Validate with `hurlfmt --check` and run against the real service when available; report infrastructure blockers explicitly.
+For changes to exposed HTTP operations, read [Executable API documentation](references/lab/api.md). Maintain one request per operation in `api/<module>/*.hurl`, with URL and input variables defined inside each file. Keep setup calls, response captures, and test scenarios out of the collection. Validate with `hurlfmt --check` and exercise the affected call when the service is available.
 
 ## Documentation updates
 

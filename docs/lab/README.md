@@ -14,4 +14,4 @@ These guides describe the architecture and engineering conventions for services 
 - [Testing](./testing.md) — test conventions and verification steps
 - [Engineering principles](./principles.md) — design defaults and architecture rules
 
-- [Executable API documentation](./api.md) — self-contained Hurl scenarios by service module
+- [Executable API documentation](./api.md) — Hurl API calls by service module

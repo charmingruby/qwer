@@ -11,4 +11,4 @@ description: Explain Lab architecture and engineering conventions, locate the re
 
 Use `lab-impl` when the task requires a behavior change.
 
-For HTTP API documentation and runnable request collections, use [Executable API documentation](references/lab/api.md) and locate the service’s `api/` directory.
+For HTTP API documentation and individual runnable requests, use [Executable API documentation](references/lab/api.md) and locate the service’s `api/` directory.
