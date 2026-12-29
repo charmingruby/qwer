@@ -46,16 +46,13 @@ func NewTicketReader(db *sqlx.DB) (*public.TicketReader, error) {
 }
 ```
 
-**3. The consumer** — declares its own interface, backed in tests by the real adapter over a fresh golden source:
+**3. The consumer** declares its own interface. Check compatibility where the dependencies are assembled, then wire the reader returned by `ticket.NewTicketReader(db)` into the consumer's constructor after checking the error.
 
 ```go
 type TicketStatusReader interface {
 	GetTicketStatus(ctx context.Context, ticketID string) (string, error)
 }
 
-var reader TicketStatusReader
-reader, err := ticket.NewTicketReader(db)
-// reader.GetTicketStatus(ctx, ticketID) hits the real stack
+// In the assembly package:
+var _ consumer.TicketStatusReader = (*public.TicketReader)(nil)
 ```
-
-❌ Never import another module's `usecase`, `repository`, or `model` — depend on your own port interface, satisfied by its `public` reader instead.

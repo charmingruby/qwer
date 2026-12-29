@@ -10,7 +10,7 @@ Any dependency the app doesn't own follows the same three-layer split, regardles
 
 A **system-of-record database is not an external integration**. Its toolkit comes from Erebor (`store/postgrex` today) and the domain repository stays concrete — no port. See [platform.md](./platform.md#store).
 
-**Messaging is not an external integration.** A queue is a _delivery mechanism_: reusable transport ports and provider adapters belong in Erebor when implemented, and the domain's inbound listener stays in its delivery folder. Messaging is not currently available in the pinned library version. See [messaging.md](./messaging.md).
+**Messaging is not an external integration.** A queue is a _delivery mechanism_: reusable transport ports and provider adapters belong in Erebor when implemented, and the domain's inbound listener stays in its delivery folder. Check [messaging availability](./platform.md#messaging) before adding a broker.
 
 This file owns the port-adapter shape. Other docs link here instead of repeating it.
 
@@ -61,5 +61,5 @@ The actual SDK call goes through a reusable Erebor provider client, built once a
 
 The port is never mocked. Each test injects a real implementation, whichever is most viable:
 
-- **The real integration** — a local/sandboxed provider, same philosophy as the golden source via `test/container/`.
+- **The real integration** uses a local or sandboxed provider.
 - **The `memory.go` fake** — the trivial fallback when a real integration isn't worth it: an in-memory fake with real state and injectable errors, never call expectations.

@@ -23,7 +23,11 @@ When a module uses multiple inbound mechanisms, put the transport paths under `d
 - Assert an observable outcome, such as a result, typed error, persisted effect, or publication. Exercise transaction behavior through the effect the transaction protects.
 - Synchronize concurrent tests on observable events. A test that depends on `time.Sleep` to pass hides a race.
 
+## PostgreSQL setup
+
+Follow the test setup in the active project. When the pinned Erebor version provides `postgrex.ConnectContainer`, call it from the package's test setup with the test database name and the module-relative migrations directory, such as `db/migration`. It starts a container by default and uses `TEST_DATABASE_URL` when set. Use a dedicated test database for that URL because the helper truncates its application tables. Use a separate database for each concurrent test run.
+
 ## Verification
 
-- Run the relevant existing and changed tests. For a focused check, use `go test ./internal/<domain>/... -run TestName -race` with a real golden source where required.
+- Run the relevant existing and changed tests. For a focused check, use `go test ./internal/<domain>/... -run TestName -race` with the [PostgreSQL setup](#postgresql-setup) for persistence tests.
 - Run `task lint` and inspect any formatting changes. Follow any additional verification commands in the repository instructions.
