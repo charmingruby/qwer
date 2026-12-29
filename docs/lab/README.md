@@ -15,4 +15,4 @@ For agent work, `lab-docs` owns reading selection. Every implementation reads [I
 - [Platform](platform.md) — Erebor ownership and capabilities
 - [Glossary](glossary.md) — terminology
 
-[Context evaluation](context-evaluation.md) describes matched-task validation and is not implementation reading. Do not load this index or follow its links as a routine prerequisite.
+Use this index when the skill’s trigger table does not cover the question.

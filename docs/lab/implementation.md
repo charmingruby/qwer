@@ -101,8 +101,6 @@ See the constructor in the [repository example](examples.md#repository).
 
 Constructor, invariants, state changes as explicit methods.
 
-**Rules:**
-
 - ✅ Domain entities and their invariants live in `model/`, not `repository/`. Reusable pure business rules belong to the owning model or, when genuinely shared by multiple domains, a domain-specific package under `internal/shared/`.
 - ✅ Give each entity its own file with its constructor and methods. For example, keep `Ticket`, `NewTicket`, and `Assign` in `model/ticket.go`.
 - ✅ Constructor returns `(*Model, error)` when there are invariants to hold; plain `*Model` otherwise.
@@ -116,8 +114,6 @@ Constructor, invariants, state changes as explicit methods.
 ## Repository
 
 The golden source in `internal/<domain>/repository/`. No interface, no subpackage per provider.
-
-**Rules:**
 
 - ✅ Name the concrete type `<Entity>Repository`, its constructor `New<Entity>Repository`, and its file `<entity>_repository.go`. Use the aggregate name when it is the unit of persistence. A repository with an independent responsibility may use a name that describes that responsibility. Name methods by business meaning.
 - ✅ The repository imports exactly one Erebor store toolkit (currently `github.com/charmingruby/erebor/store/postgrex`); the golden source stays concrete.
@@ -135,8 +131,6 @@ The golden source in `internal/<domain>/repository/`. No interface, no subpackag
 
 Create `usecase/usecase.go` for the concrete `Usecase` struct and its `New` constructor. Give each business operation its own file beside it, such as `create_ticket.go` or `assign_ticket.go`.
 
-**Rules:**
-
 - ✅ Keep each usecase self-contained: its input and output contracts and operation-specific orchestration live in its own file. When a struct is needed, name it `<Verb><Resource>Input` / `<Verb><Resource>Output`.
 - ✅ Prefer a direct scalar parameter or return (`string`, `int`, `bool`, etc.) when only one value is needed. A model can be returned directly or included in an output without copying its fields. An input alias to a model input is valid when both are exactly the same contract (see `CreateTicketInput`). The reference's existing operation-specific one-field structs remain valid; the examples below show the preferred scalar form for new operations.
 - ❌ No generic input/output DTOs or shared helper files for usecase flows. Keep operation-specific steps in the operation; put reusable business rules in the owning model or shared domain package, not a workflow helper. This does not replace the established transaction manager, repositories, clients, or error mapping.
@@ -153,8 +147,6 @@ Create `usecase/usecase.go` for the concrete `Usecase` struct and its `New` cons
 ## Endpoint
 
 One delivery mechanism. Parse the request, call the use case, write the response. Route registration lives here too, in `New` — paths, verbs, and per-route middlewares stay next to the handlers they mount.
-
-**Rules:**
 
 - ✅ Each endpoint owns its request and response DTOs (when applicable), declared beside its handler in its own file. Name them for the operation/resource and version, such as `<Action>V<N>Request` and `<Action>V<N>Response`; the reference read endpoint also uses `TicketV1Response` in `get_ticket_v1.go`. Add validation tags to body request DTOs. Empty responses and requests without bodies do not need artificial DTOs.
 - ✅ Keep parsing, validation, input mapping, the usecase call, and response mapping in the handler.
@@ -176,8 +168,6 @@ One delivery mechanism. Parse the request, call the use case, write the response
 | gRPC | `main` owns the gRPC server. The domain wires a handler backed by its usecase and registers the service before the server starts. Keep request mapping in the gRPC handler package. |
 | Queue consumer | The domain returns its listeners. `main` connects each topic to the matching `Handle` and starts consumption under the process context. See the [listener registration](messaging.md#wiring-in-main). |
 | Cross-domain read | The producer's composition root constructs its public reader. The consumer takes it through its own port. See [cross-domain reads](cross-module-reads.md). |
-
-**Rules:**
 
 - ✅ One composition root per module, with constructors for its transports and public readers as needed.
 - ✅ Concrete repository + client adapters wired here.

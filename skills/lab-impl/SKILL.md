@@ -16,10 +16,6 @@ This skill owns the workflow; the active repository supplies language, boundarie
 5. **Prove behavior.** Add or update focused tests in enabled layers for owned behavior, relevant failure paths, and persisted effects. Check existing coverage first. Skip dedicated tests in disabled layers unless requested. Include a regression case for a bug in an enabled layer when applicable. Follow documented isolation and dependency conventions.
 6. **Verify and inspect.** Discover commands from repository instructions and executable configuration. Run relevant tests and required checks; inspect formatting changes. Broaden testing when required by guidance or shared-code impact. Reuse successful checks only while later changes have not invalidated them. Report missing tools or infrastructure as blockers. Review the final diff against requested behavior and the mandatory rules and all triggered guides, completing the final trigger check before handoff. For model or consumer changes, including mirrored structs, use `lab-docs` to apply the complete model rules, including per-entity files, consumer formats/tags, and model reuse.
 
-## HTTP API documentation
-
-For exposed HTTP changes, use `lab-docs` to load the API documentation rules: one request per operation in `api/<module>/*.hurl`, variables inside each file, no setup calls, response captures, or test scenarios. Run `hurlfmt --check` and exercise the affected call when the service is available.
-
 ## Documentation and handoff
 
 Update affected durable docs for behavior or caller-facing contract changes. Shared convention changes belong in qwer; service-specific rules belong in the service. Record architectural decisions only when needed. Keep plans and scratch notes outside the worktree.

@@ -19,15 +19,13 @@ Use bundled `references/lab/` guides. Do not fetch GitHub replacements for insta
 | Events/contracts, publishing, consumption, listeners, or broker behavior are added/changed | [Messaging](references/lab/messaging.md) |
 | A domain reads another domain's data, or changes that read/port/public reader | [Cross-module reads](references/lab/cross-module-reads.md) |
 | An outbound provider, adapter, integration port, or its stateful test fake is added/changed | [External integrations](references/lab/external-integrations.md) |
-| An exposed request/response, event schema, version, or other caller-facing contract is added/changed | [Versioning](references/lab/versioning.md) |
+| An exposed request/response, event schema, version, or other caller-facing contract is added/changed | [Versioning](references/lab/versioning.md). For non-HTTP contract shapes, use the matching Messaging or Architecture guide. If the contract type is unresolved, also read [Architecture](references/lab/architecture.md). |
 | An exposed HTTP operation, route, request, response, or status is added/changed | [API documentation](references/lab/api.md) |
 | Infrastructure/configuration, an Erebor dependency/API, or a capability missing from the pinned library is added/changed/needed | [Platform](references/lab/platform.md), then the pinned library API |
-| A structure/layer is created without an equivalent already available in context, local code does not resolve its shape, or application is uncertain | Complete corresponding sections of [Examples](references/lab/examples.md): Model, Repository, Usecase, Endpoint, Wiring, Module layout, Tests for a feature, or Project manifest |
+| A structure/layer is created without an equivalent already available in context, local code does not resolve its shape, or application is uncertain | [Model](references/lab/examples.md#model) for entities, [Repository](references/lab/examples.md#repository) for persistence, [Usecase](references/lab/examples.md#usecase) for business operations, [Endpoint](references/lab/examples.md#endpoint) for HTTP, [Wiring](references/lab/examples.md#wiring) for dependency assembly, [Module layout](references/lab/examples.md#module-layout) for directories or transports, [Tests](references/lab/examples.md#6-tests-for-a-feature) for test setup, [Project manifest](references/lab/examples.md#project-manifest) for manifest changes. Read all matching sections, or [all Examples](references/lab/examples.md) if responsibility is unresolved. |
 | Atomic writes/read-modify-write or transaction handling is added/changed | [Repository examples](references/lab/examples.md#repository) and [Usecase examples](references/lab/examples.md#usecase) |
 | An HTTP request/response contract is added/changed | [Endpoint examples](references/lab/examples.md#endpoint) and [Usecase examples](references/lab/examples.md#usecase) |
 | A domain term has an unknown or ambiguous meaning | [Glossary](references/lab/glossary.md) |
-
-For the structure/uncertainty trigger, select all matching example sections by responsibility: entity → Model; persistence → Repository; business operation → Usecase; HTTP handler/routes → Endpoint; dependency assembly → Wiring; directories/transports → Module layout; test setup → Tests for a feature; manifest → Project manifest. If responsibility cannot be resolved, read Examples in full. Non-HTTP contract shapes come from the already-triggered Messaging or Architecture guide; unresolved contract types require both Versioning and Architecture.
 
 ## Questions and reuse
 
