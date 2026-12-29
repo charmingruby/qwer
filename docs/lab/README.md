@@ -13,3 +13,5 @@ These guides describe the architecture and engineering conventions for services 
 - [Versioning](./versioning.md) — endpoint-level versioning with v1-to-v2 example
 - [Testing](./testing.md) — test conventions and verification steps
 - [Engineering principles](./principles.md) — design defaults and architecture rules
+
+- [Executable API documentation](./api.md) — Hurl API calls by service module

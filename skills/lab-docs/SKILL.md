@@ -10,3 +10,5 @@ description: Explain Lab architecture and engineering conventions, locate the re
 3. Answer with links to the relevant guides and code. Identify service-specific decisions and any differences between the documented convention and the implementation.
 
 Use `lab-impl` when the task requires a behavior change.
+
+For HTTP API documentation and individual runnable requests, use [Executable API documentation](references/lab/api.md) and locate the service’s `api/` directory.
