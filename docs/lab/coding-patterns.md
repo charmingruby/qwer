@@ -1,39 +1,55 @@
 # Coding Patterns
 
-Read [common rules](patterns/common.md) and the rules for every affected layer. All layer rules are required; examples are loaded when introducing an unfamiliar structure, local code does not resolve the shape, or application is uncertain. Expand the readings before editing a newly affected layer. The [Lab reference](https://github.com/charmingruby/lab/tree/main/internal/ticket) remains the architectural source of truth.
+Rules now live in the required [implementation guide](implementation.md); illustrations live in [Examples](examples.md). Agents use `lab-docs` to select readings. This page preserves existing links and is not an additional required reading.
 
 ## Module layout
 
-See [module layout and additional transports](patterns/layout.md) for layout changes.
+See [the maintained section](examples.md).
+
+### Adding a second inbound mechanism
+
+See [the maintained section](examples.md).
 
 ## Readability
 
-See [common rules](patterns/common.md#readability).
+See [the maintained section](examples.md).
 
 ## Constructors
 
-See [common rules](patterns/common.md#constructors).
+See [the maintained section](examples.md).
 
 ## 1. Model
 
-Read [model rules](patterns/model.md); [examples](patterns/examples/model.md) are available separately.
+See [the maintained section](implementation.md#model).
 
 ## 2. Repository (golden source, concrete)
 
-Read [repository rules](patterns/repository.md); [examples](patterns/examples/repository.md) include helper semantics and transaction assembly.
+See [the maintained section](implementation.md#repository).
 
 ## 3. usecase
 
-Read [usecase rules](patterns/usecase.md); [examples](patterns/examples/usecase.md) cover construction, creation, reads, and transactions.
+See [the maintained section](implementation.md#usecase).
+
+### [Usecase constructor](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go)
+
+See [the maintained section](implementation.md#usecase).
+
+### Operation examples
+
+See [the maintained section](examples.md).
 
 ## 4. http/endpoint
 
-Read [endpoint rules](patterns/endpoint.md); [examples](patterns/examples/endpoint.md) cover route registration and request/response mapping.
+See [the maintained section](implementation.md#endpoint).
 
 ## 5. Wiring entry points
 
-Read [wiring rules](patterns/wiring.md); [examples](patterns/examples/wiring.md) cover process startup and module registration.
+See [the maintained section](implementation.md#wiring).
+
+### HTTP startup and registration
+
+See [the maintained section](examples.md).
 
 ## 6. Tests for a feature
 
-Read [Testing](testing.md) and [project policy](project-policy.md#testing). [Reference tests](patterns/testing.md) illustrate the placement and coverage.
+See [the maintained section](examples.md).

@@ -1,30 +1,36 @@
 ---
 name: lab-docs
-description: Load Lab conventions on demand for implementation, architecture questions, onboarding, or understanding code. Owns guide selection and scoped reading; use lab-impl to implement changes.
+description: Load Lab documentation using a mandatory implementation guide and cumulative evidence-based triggers. Use for implementation guidance, architecture questions, onboarding, and understanding code; lab-impl owns behavior changes.
 ---
 
 # Lab documentation
 
-Use bundled `references/lab/` guides. Do not fetch GitHub copies of installed guides. If a required bundled reference is missing, report it rather than silently substituting another revision.
+Use bundled `references/lab/` guides. Do not fetch GitHub replacements for installed guides. Report missing required references rather than silently mixing revisions. Discover local domains and paths from the active repository; examples do not imply those domains exist locally.
 
-1. Establish the question or implementation scope and applicable repository instructions. Discover service-specific paths from current code; reference examples do not imply local domains exist.
-2. For a documentation question, open only the governing sections from the map below. For implementation, read [project policy](references/lab/project-policy.md), [principles](references/lab/principles.md), [testing](references/lab/testing.md), [common rules](references/lab/patterns/common.md), and every affected layer's complete rules: [model](references/lab/patterns/model.md), [repository](references/lab/patterns/repository.md), [usecase](references/lab/patterns/usecase.md), [endpoint](references/lab/patterns/endpoint.md), [wiring](references/lab/patterns/wiring.md). Apply the active project's manifest and documented authority/supersession rules.
-3. Add readings for affected concerns below. Read applicable linked rules, without following unrelated links recursively. Open layer examples when introducing an unfamiliar structure, local code does not resolve the shape, or application is uncertain. Expand readings before editing newly affected layers/concerns. Use the [guide index](references/lab/README.md) only when the map does not cover the question.
-4. Reuse available guidance while its source revision and applicability are unchanged. Reopen after source changes, context loss, or uncertainty. Batch independent reads; do not reload guides just to hand off between skills.
-5. In answers, cite the relevant loaded guides/code and identify service-specific decisions or discrepancies. During implementation, apply the loaded rules directly within `lab-impl`; no separate documentation report is required. This skill selects documentation; `lab-impl` owns implementation and verification.
+## Implementation reading procedure
 
-## Concern map
+1. Read [Implementation](references/lab/implementation.md) **in full for every implementation**, regardless of changed layers. It includes principles, project policy, tests, common rules, all five layer rules, validation boundaries, error flow, and transaction safety. Apply the active repository's instructions and manifest. Never decide whether principles or an individual baseline layer is worth loading.
+2. Trace the affected behavior through its entry points, domain work, persistence, dependencies, and tests. Evaluate **every row** below against the task, that path, and the planned change. Classify each trigger as present, absent, or unresolved. Load the full named guide/section for every present or unresolved trigger before editing; combine all matches. Absence must come from inspected scope, not merely missing keywords in the prompt.
+3. Reevaluate every trigger when scope changes and against the final diff, including tests, contracts, and wiring. Load newly required readings and review affected changes before handoff. Required coverage and checks still apply. Do not follow unrelated links recursively or load the index routinely.
 
-| Concern | Read |
+| Trigger in the affected behavior or change | Required additional reading |
 | --- | --- |
-| Boundaries/layout/wiring | [Architecture](references/lab/architecture.md), [layout](references/lab/patterns/layout.md) |
-| Atomic writes/read-modify-write | [Transaction safety](references/lab/architecture.md#transaction-safety) |
-| Validation/error mapping | [Validation](references/lab/architecture.md#validation-boundaries), [errors](references/lab/architecture.md#error-flow) |
-| Cross-domain reads | [Cross-module reads](references/lab/cross-module-reads.md) |
-| Events/publishers/listeners | [Messaging](references/lab/messaging.md); layout for added transports |
-| Caller-facing contracts | [Versioning](references/lab/versioning.md) |
-| Providers/integration fakes | [External integrations](references/lab/external-integrations.md) |
-| Infrastructure | [Erebor checklist](references/lab/platform.md#capability-checklist) and pinned APIs |
-| HTTP operations/API requests | [API documentation](references/lab/api.md); discover the service's actual request directory |
-| Unfamiliar test setup | [Reference tests](references/lab/patterns/testing.md) and adjacent service tests |
-| Terminology/ownership/config | [Glossary](references/lab/glossary.md), [platform](references/lab/platform.md) |
+| Module boundaries, directories, composition, dependency wiring, or inbound mechanisms are added/changed | [Architecture](references/lab/architecture.md) |
+| Events/contracts, publishing, consumption, listeners, or broker behavior are added/changed | [Messaging](references/lab/messaging.md) |
+| A domain reads another domain's data, or changes that read/port/public reader | [Cross-module reads](references/lab/cross-module-reads.md) |
+| An outbound provider, adapter, integration port, or its stateful test fake is added/changed | [External integrations](references/lab/external-integrations.md) |
+| An exposed request/response, event schema, version, or other caller-facing contract is added/changed | [Versioning](references/lab/versioning.md) |
+| An exposed HTTP operation, route, request, response, or status is added/changed | [API documentation](references/lab/api.md) |
+| Infrastructure/configuration, an Erebor dependency/API, or a capability missing from the pinned library is added/changed/needed | [Platform](references/lab/platform.md), then the pinned library API |
+| A structure/layer is created without an equivalent already available in context, local code does not resolve its shape, or application is uncertain | Complete corresponding sections of [Examples](references/lab/examples.md): Model, Repository, Usecase, Endpoint, Wiring, Module layout, Tests for a feature, or Project manifest |
+| Atomic writes/read-modify-write or transaction handling is added/changed | [Repository examples](references/lab/examples.md#repository) and [Usecase examples](references/lab/examples.md#usecase) |
+| An HTTP request/response contract is added/changed | [Endpoint examples](references/lab/examples.md#endpoint) and [Usecase examples](references/lab/examples.md#usecase) |
+| A domain term has an unknown or ambiguous meaning | [Glossary](references/lab/glossary.md) |
+
+For the structure/uncertainty trigger, select all matching example sections by responsibility: entity → Model; persistence → Repository; business operation → Usecase; HTTP handler/routes → Endpoint; dependency assembly → Wiring; directories/transports → Module layout; test setup → Tests for a feature; manifest → Project manifest. If responsibility cannot be resolved, read Examples in full. Non-HTTP contract shapes come from the already-triggered Messaging or Architecture guide; unresolved contract types require both Versioning and Architecture.
+
+## Questions and reuse
+
+For a documentation-only question, open the governing implementation section or matched specialized guide; inspect service code when asked how it applies there. Use the [index](references/lab/README.md) only when the question is not covered above. If scope remains unclear, broaden reading rather than guessing.
+
+Reuse loaded guidance only while its content remains available and its source revision and applicability are unchanged. Reread after source changes, context loss, or uncertainty; reevaluate triggers for each task even when guides are reused. Batch independent reads. Apply the guidance within `lab-impl` without a separate documentation report or repeated handoff reads. Answers cite relevant guides/code and identify service-specific decisions or discrepancies.

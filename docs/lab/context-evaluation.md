@@ -1,32 +1,43 @@
-# Evaluating documentation context
+# Evaluating predictable documentation loading
 
-This change separates required layer rules from examples, preserves the previous coding-pattern anchors, and adds concern-based reading selection. It also permits reuse of available, unchanged guidance within a conversation. Principles, project policy, required tests, and project checks still apply.
+Every implementation loads the same complete implementation guide, plus both skill bodies. Principles, policy, tests, all five layers, validation, error flow, and transaction safety are no longer individually selected. Examples are grouped in one file. Specialized readings use cumulative evidence-based triggers in `lab-docs`, checked before editing, whenever scope grows, and against the final diff. Unknown triggers require loading rather than omission.
 
-## Recorded payload comparison
+The procedure makes the baseline unconditional and the routing explicit; it does not prove that a model always interprets a task or convention correctly. Validate those interpretations on actual tasks.
 
-The table records the Unicode character counts measured while preparing this change, against base revision `ca78e006648ca797d9a5c4ce8dd0899609145ef0`. No measurement script is included. Provider-reported usage from matched tasks is needed to assess actual token consumption and cost.
+## Recorded text volume
 
-The previous skill already allowed reading selected layer sections. Compare against that baseline as well as loading the entire file:
+Base revision: `ca78e006648ca797d9a5c4ce8dd0899609145ef0`. Counts are Unicode characters, not tokens, billing, or proof of efficacy. The base includes its implementation skill, guide index, principles, policy, testing, and either the complete coding-pattern file or common plus selected layer sections. The proposal includes both skills and the entire implementation guide, including the cross-cutting safety sections moved from Architecture.
 
-| Scenario | Previous full file | Previous selected sections | Proposed rules | Proposed + layer examples | Reduction vs selected |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Usecase | 35,992 | 21,149 | 18,996 | 21,467 | 10.2% |
-| Model + usecase | 35,992 | 24,188 | 20,612 | 24,700 | 14.8% |
-| Endpoint + usecase | 35,992 | 24,502 | 21,003 | 25,022 | 14.3% |
-| All five layers | 35,992 | 33,596 | 25,987 | 34,732 | 22.6% |
+| Scope | Previous full-file payload | Previous selected sections | Fixed proposed baseline | Reduction vs selected |
+| --- | ---: | ---: | ---: | ---: |
+| Usecase | 35,992 | 21,149 | 29,286 | -38.5% |
+| Model + usecase | 35,992 | 24,188 | 29,286 | -21.1% |
+| Endpoint + usecase | 35,992 | 24,502 | 29,286 | -19.5% |
+| All five layers | 35,992 | 33,596 | 29,286 | +12.8% |
 
-Numbers are characters, not billed tokens. Both baselines include the previous implementation skill and guide index. Proposed payloads include the implementation and documentation skills, project policy, principles, testing, common rules, and selected patterns; the index is optional and excluded from the proposed baseline. The example column loads every example for the selected layers, rather than assuming examples are always free to omit. Concern-specific guides, service instructions/code, manifest, layout/test examples, tool calls/output, retries, and pricing are excluded. Add all actual task readings before evaluating savings. Smaller files can require more tool calls; batch independent reads.
+The fixed payload is 18.6% smaller than the previous full-file payload. It can be larger than an ideal selected-section baseline for small tasks. That is the explicit cost of always loading essential rules rather than guessing which layer or principle matters. The earlier per-layer savings figures no longer describe this design.
 
-No code example or bullet rule from the previous coding-pattern guide was removed. Examples retain their explanatory context. Model checks formerly repeated in the skill now link to the complete model rules. Other guides have not been rewritten or stripped of their requirements.
+Additional specialized guides, example sections, service instructions/code/manifest, tool wrappers/output, retries, context history, and cached-input pricing are excluded. Count actual required additions for each task. Grouping files does not itself reduce tokens; the savings depend on keeping examples and unrelated specialized material outside the mandatory reading. New features can trigger more reading than localized fixes. No measurement script is included.
 
-## Validate on real tasks
+## Routing walkthroughs
 
-1. Compare base and proposed workflows in separate fresh conversations and isolated checkouts from the same service revision. Use the same model, settings, instructions, available tools, and task prompt. Prepare matched base/proposed skill installations without mixing revisions.
-2. Include a localized bug, a model/usecase change, an HTTP/usecase change, and a feature involving wiring or transactions. Repeat enough matched tasks to avoid drawing conclusions from a single run.
-3. Record provider-reported input, cached input, output, total usage/cost when available; also record tool calls, guide/example reads, check results, review corrections, and retries. Include failed attempts and correction turns in total cost. Do not sum reduction percentages.
-4. Review behavior, architectural boundaries, transactions, format tags/model reuse, API contracts/docs, test coverage, and required checks against the unchanged conventions. Confirm the agent expanded its reading when scope grew or an example became necessary.
-5. Separately compare follow-up tasks in the same conversation to evaluate reuse. Do not use warm-context results as the baseline for fresh conversations. Reopen guidance after context loss, source changes, or uncertainty.
+These expected readings assume the stated scope is confirmed by inspection. All cases load Implementation in full. Additional evidence adds rows; unknowns never remove readings.
 
-The accompanying Lab change delegates navigation/verification to `lab-impl` and documentation selection to `lab-docs`, removing direct GitHub guide links and assumptions about a local ticket domain. The skill discovers current domains, tests, and commands. Include the actual service instruction size in combined evaluations, and test QWER alone and the pair separately.
+| Confirmed scope | Required additions |
+| --- | --- |
+| Existing usecase-only business fix; no changed contracts, dependencies, transactions, structure, or unclear implementation | None |
+| Change a read-modify-write transaction using existing wiring | Examples: Repository and Usecase |
+| Change an HTTP request/response contract without changing wiring | Versioning, API documentation, Examples: Endpoint and Usecase |
+| Add an event listener and event contract to an HTTP domain | Architecture, Messaging, Versioning, Examples: Module layout and Wiring; all other matching structure sections |
+| Add an outbound provider requiring an Erebor capability and new wiring | External integrations, Platform, pinned API, Architecture, Examples: Wiring; other sections where their triggers match |
+| Any unresolved trigger after tracing scope | The guide/sections for that trigger; unresolved example responsibility loads Examples in full |
 
-Keep the change only if total task cost improves without worse correctness, missed conventions/checks, or greater review/rework. If a task fails because reading selection missed a concern, fix the routing or require the relevant example; do not weaken its quality checks.
+## Validate on matched tasks
+
+1. Use separate fresh conversations and isolated service checkouts at the same revision, with the same model, settings, prompt, and tools. Install matched skill revisions without mixing guide versions.
+2. Include a localized bug, model/usecase change, HTTP contract change, transaction change, event/listener feature, and provider integration. Include a task whose scope expands and a service without the reference ticket domain.
+3. Record provider-reported input/cached input/output and cost when available, tool calls, guide/example reads, required checks, review corrections, and retries. Include failed attempts and correction turns; do not sum reduction percentages.
+4. Confirm the full implementation guide was loaded. Check each trigger against task evidence and final diff, all matched/unknown readings were loaded, and newly discovered scope caused reevaluation. Evaluate behavior, boundaries, transactions, format tags/model reuse, contract/API docs, coverage, and required checks against unchanged conventions.
+5. Test same-conversation reuse separately. Reused material must remain available and unchanged; source/context uncertainty requires reopening it. Trigger evaluation still occurs for each task.
+
+The companion Lab PR delegates behavior/navigation to `lab-impl` and conventions to `lab-docs`. Include actual service instructions in combined comparisons. Keep the experiment only if its predictability and total cost justify the baseline overhead without worse correctness, omitted conventions/checks, or greater rework.
