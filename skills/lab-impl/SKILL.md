@@ -24,6 +24,8 @@ Deliver a focused behavior change using the repository's current documented arch
 
 Resolve service references from the active repository. Discover current locations, helpers, and commands from repository sources; report missing references rather than inventing replacements.
 
+When adding or changing domain entities, verify before handoff that each affected entity is defined in its own `model/<entity>.go` file. Split distinct entity definitions that share a file. See the [model rules](references/lab/coding-patterns.md#1-model).
+
 When a change adds or modifies a model, introduces a consumer of a model, or adds a struct that mirrors one, check the [model rules](references/lab/coding-patterns.md#1-model) before handoff. Identify the formats that consume the affected model and verify that its exported fields, including fields from embedded models, have the required mappings or explicit exclusions. Fix missing tags on the model and reuse it wherever the field shape and semantics match.
 
 ## Documentation updates
