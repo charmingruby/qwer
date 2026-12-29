@@ -4,21 +4,11 @@ The [Lab reference](https://github.com/charmingruby/lab) is the architectural so
 
 ## Task reading map
 
-For implementation, read [project policy](project-policy.md), [principles](principles.md), [testing](testing.md), and [common rules](patterns/common.md). Load all affected layer rules from [Coding patterns](coding-patterns.md); open examples when the structure is unfamiliar or unclear. Expand readings before editing newly affected concerns.
+For agent work, use `lab-docs`; its bundled skill owns the concern map, required implementation readings, examples, and scoped reuse. The index below is for navigation when that map does not cover a question.
 
-| Concern | Additional guidance |
-| --- | --- |
-| Boundaries, layout, wiring | [Architecture](architecture.md), [module layout](patterns/layout.md) |
-| Atomic writes/read-modify-write | [Transaction safety](architecture.md#transaction-safety) |
-| Validation/error mapping | [Validation boundaries](architecture.md#validation-boundaries), [error flow](architecture.md#error-flow) |
-| Cross-domain reads | [Cross-module reads](cross-module-reads.md) |
-| Events, publishers, listeners | [Messaging](messaging.md); layout when adding a transport |
-| Caller-facing contracts | [Versioning](versioning.md) |
-| Providers/integration fakes | [External integrations](external-integrations.md) |
-| Infrastructure | [Erebor checklist](platform.md#capability-checklist) and pinned APIs |
-| HTTP operations | [API documentation](api.md) |
-| Unfamiliar test setup | [Reference tests](patterns/testing.md) and adjacent tests |
-
-Read governing sections and applicable linked rules, without following unrelated links recursively. This map does not waive coverage or required checks.
+- [Project policy](project-policy.md), [principles](principles.md), [testing](testing.md), [coding patterns](coding-patterns.md)
+- [Architecture](architecture.md), [module layout](patterns/layout.md), [cross-module reads](cross-module-reads.md)
+- [Messaging](messaging.md), [versioning](versioning.md), [external integrations](external-integrations.md)
+- [API documentation](api.md), [reference tests](patterns/testing.md)
 
 Other references: [glossary](glossary.md), [Erebor ownership/config](platform.md). For evaluating reading cost, use [context evaluation](context-evaluation.md), which is not routine implementation reading.
