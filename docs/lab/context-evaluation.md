@@ -2,21 +2,9 @@
 
 This change separates required layer rules from examples, preserves the previous coding-pattern anchors, and adds concern-based reading selection. It also permits reuse of available, unchanged guidance within a conversation. Principles, project policy, required tests, and project checks still apply.
 
-## Reproduce the payload comparison
+## Recorded payload comparison
 
-From qwer, run with the revision immediately before this change:
-
-```sh
-python3 scripts/measure-lab-context.py --base ca78e006648ca797d9a5c4ce8dd0899609145ef0
-```
-
-The script uses Python's standard library and counts Unicode characters. If `tiktoken` is installed in your Python environment, supply the encoding appropriate to your evaluation:
-
-```sh
-python3 scripts/measure-lab-context.py --base ca78e006648ca797d9a5c4ce8dd0899609145ef0 --encoding o200k_base
-```
-
-An encoding count is not necessarily the model/provider's billed usage. Tool wrappers and conversation messages add tokens; cached input can have different pricing.
+The table records the Unicode character counts measured while preparing this change, against base revision `ca78e006648ca797d9a5c4ce8dd0899609145ef0`. No measurement script is included. Provider-reported usage from matched tasks is needed to assess actual token consumption and cost.
 
 The previous skill already allowed reading selected layer sections. Compare against that baseline as well as loading the entire file:
 
