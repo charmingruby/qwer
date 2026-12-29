@@ -68,6 +68,7 @@ Constructor, invariants, state changes as explicit methods.
 **Rules:**
 
 - ✅ Domain entities and their invariants live in `model/`, not `repository/`. Reusable pure business rules belong to the owning model or, when genuinely shared by multiple domains, a domain-specific package under `internal/shared/`.
+- ✅ Define each domain entity in its own `model/<entity>.go` file. For example, `Account`, `Transaction`, and `Command` belong in `model/account.go`, `model/transaction.go`, and `model/command.go`, respectively. Keep each entity's constructor and methods with its definition.
 - ✅ Constructor returns `(*Model, error)` when there are invariants to hold; plain `*Model` otherwise.
 - ✅ Invalid state returns a package-level `var Err...`, not a string.
 - ✅ State changes are methods named as verbs (`Assign`, `Resolve`).
