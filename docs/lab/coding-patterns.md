@@ -73,11 +73,22 @@ Constructor, invariants, state changes as explicit methods.
 - ✅ State changes are methods named as verbs (`Assign`, `Resolve`).
 - ✅ Legitimate values are typed constants with `Valid()`.
 - ✅ Fields may be mutated directly, but only inside `core.Model.Touch` so `UpdatedAt` stays correct.
+- ✅ Declare every applicable serialization and persistence tag on the domain model itself. For each format that consumes the model, give every exported field an explicit mapping or exclusion (`-`). Use `json` for JSON, `bson` for BSON, `db` for SQL mapping, and the equivalent tag for any other format in use. Match the names and options required by each consumer, including on fields inherited from shared embedded models. Follow each codec's embedding rules to preserve the intended nesting or flattening.
+- ✅ Reuse the tagged model wherever the field shape and semantics match. Use a separate DTO, projection, or storage type only when the contract needs a different shape, field types, or exposure rules that the model's tags cannot express. Keep versioned event contracts under the [messaging rules](./messaging.md#event-contracts).
 
 Source: [internal/ticket/model/ticket.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/model/ticket.go)
 
 ```go
 // internal/ticket/model/ticket.go
+type Ticket struct {
+	AssigneeID  *string        `db:"assignee_id"  json:"assignee_id"`
+	Title       string         `db:"title"        json:"title"`
+	Description string         `db:"description"  json:"description"`
+	Status      TicketStatus   `db:"status"       json:"status"`
+	Priority    TicketPriority `db:"priority"     json:"priority"`
+	core.Model  `db:",inline"`
+}
+
 type TicketStatus string
 
 const (
@@ -141,6 +152,7 @@ The golden source in `internal/<domain>/repository/`. No interface, no subpackag
 - ✅ The constructor takes the store's querier (for SQL, `postgrex.Querier`), so the same repository works over a pool or a transaction.
 - ✅ Methods delegate to the store helpers (for SQL, `postgrex.One[T]`, `Many[T]`, `Exec`, `ExecReturning`).
 - ✅ All methods take `context.Context` first and return the model or count.
+- ✅ Map full records directly to the tagged model when the stored shape matches it. See [model rules](#1-model).
 - ✅ Not-found returns `(nil, nil)`.
 - ❌ No interface for the golden source — usecases take the concrete repository.
 - ❌ No per-method timeout boilerplate — the helpers already bound reads and writes.
