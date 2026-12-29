@@ -17,3 +17,20 @@ Set up HTTP servers and clients, parse requests, and write responses. The applic
 | Return an empty success response | `httpx.WriteEmptyResponse` | Respond with HTTP 204 when the endpoint has no body. |
 | Return an invalid-request response | `httpx.WriteBadRequest` | Report a request error from the HTTP boundary. |
 | Return an application error | `httpx.WriteErrorResponse`, `httpx.ErrorResponse` | Write an error after the application has selected its HTTP status and response fields. |
+
+Parse a tagged request DTO in the versioned handler method on the application's `Endpoint` struct. `ParseRequest` writes the HTTP 400 response when decoding or validation fails.
+
+```go
+type PreviewTicketV1Request struct {
+	Title string `json:"title" validate:"required"`
+}
+
+func (e *Endpoint) PreviewTicketV1(w http.ResponseWriter, r *http.Request) {
+	request, err := httpx.ParseRequest[PreviewTicketV1Request](w, r)
+	if err != nil {
+		return
+	}
+
+	httpx.WriteOKResponse(w, request)
+}
+```

@@ -13,9 +13,30 @@ Source: [internal/ticket/http/endpoint/](https://github.com/charmingruby/lab/tre
 
 ## Example — v1 → v2
 
-If v2 changes the JSON field from `title` to `name`, map `request.Name` to `CreateTicketInput.Title` in `create_ticket_v2.go`. Both versions call the same usecase. Register both routes until v1 callers migrate.
+Suppose v2 renames the JSON field `title` to `name`. Define the new request in `create_ticket_v2.go` and map it to the existing usecase input.
 
 ```go
-r.Post("/v1/tickets/", ep.CreateTicketV1)
-r.Post("/v2/tickets/", ep.CreateTicketV2)
+type CreateTicketV2Request struct {
+	Name        string `json:"name"        validate:"required,min=1"`
+	Description string `json:"description" validate:"required,min=1"`
+	Priority    string `json:"priority"    validate:"required,min=1"`
+}
+```
+
+After parsing the v2 request, pass the renamed field as `Title`.
+
+```go
+output, err := e.uc.CreateTicket(ctx, usecase.CreateTicketInput{
+	Title:       request.Name,
+	Description: request.Description,
+	Priority:    request.Priority,
+})
+```
+
+In `endpoint.go`, add v2 alongside the existing v1 route group. Keep the v1 group until its callers migrate.
+
+```go
+r.Route("/v2/tickets", func(r chi.Router) {
+	r.Post("/", ep.CreateTicketV2)
+})
 ```

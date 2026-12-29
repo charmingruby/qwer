@@ -68,13 +68,13 @@ Constructor, invariants, state changes as explicit methods.
 **Rules:**
 
 - ✅ Domain entities and their invariants live in `model/`, not `repository/`. Reusable pure business rules belong to the owning model or, when genuinely shared by multiple domains, a domain-specific package under `internal/shared/`.
-- ✅ Define each domain entity in its own `model/<entity>.go` file. For example, `Account`, `Transaction`, and `Command` belong in `model/account.go`, `model/transaction.go`, and `model/command.go`, respectively. Keep each entity's constructor and methods with its definition.
+- ✅ Give each entity its own file with its constructor and methods. For example, keep `Ticket`, `NewTicket`, and `Assign` in `model/ticket.go`.
 - ✅ Constructor returns `(*Model, error)` when there are invariants to hold; plain `*Model` otherwise.
 - ✅ Invalid state returns a package-level `var Err...`, not a string.
 - ✅ State changes are methods named as verbs (`Assign`, `Resolve`).
 - ✅ Legitimate values are typed constants with `Valid()`.
 - ✅ Fields may be mutated directly, but only inside `core.Model.Touch` so `UpdatedAt` stays correct.
-- ✅ Declare every applicable serialization and persistence tag on the domain model itself. For each format that consumes the model, give every exported field an explicit mapping or exclusion (`-`). Use `json` for JSON, `bson` for BSON, `db` for SQL mapping, and the equivalent tag for any other format in use. Match the names and options required by each consumer, including on fields inherited from shared embedded models. Follow each codec's embedding rules to preserve the intended nesting or flattening.
+- ✅ On the model, give every exported field a tag or explicit exclusion (`-`) for each format that uses it, such as `json`, `bson`, or `db`. Include fields from embedded models and follow each codec's rules for names, options, and nesting.
 - ✅ Reuse the tagged model wherever the field shape and semantics match. Use a separate DTO, projection, or storage type only when the contract needs a different shape, field types, or exposure rules that the model's tags cannot express. Keep versioned event contracts under the [messaging rules](./messaging.md#event-contracts).
 
 Source: [internal/ticket/model/ticket.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/model/ticket.go)
@@ -159,17 +159,15 @@ The golden source in `internal/<domain>/repository/`. No interface, no subpackag
 - ❌ No per-method timeout boilerplate — the helpers already bound reads and writes.
 - ❌ No repository interface for a second database — a new system of record means a toolkit in Erebor plus a new concrete repository in Lab.
 
-Excerpt from [`ticket_repository.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/ticket_repository.go) showing the insert across declaration, preparation, and execution.
+The ticket repository prepares named SQL once and reads into the tagged `model.Ticket`. [Lab ticket repository](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/ticket_repository.go)
 
 ```go
-const createTicketQuery = "create ticket"
+const findTicketByIDQuery = "find ticket by id"
 
 var ticketQueries = map[string]string{
-	createTicketQuery: `
-		INSERT INTO tickets
-			(id, title, description, status, priority, created_at)
-		VALUES
-			($1, $2, $3, $4, $5, $6)`,
+	findTicketByIDQuery: `
+		SELECT * FROM tickets
+		WHERE id = $1 AND deleted_at IS NULL`,
 }
 
 type TicketRepository struct {
@@ -185,15 +183,8 @@ func NewTicketRepository(db postgrex.Querier) (*TicketRepository, error) {
 	return &TicketRepository{stmts: stmts}, nil
 }
 
-func (r *TicketRepository) Create(ctx context.Context, ticket *model.Ticket) error {
-	return postgrex.Exec(ctx, r.stmts, createTicketQuery,
-		ticket.ID,
-		ticket.Title,
-		ticket.Description,
-		ticket.Status,
-		ticket.Priority,
-		ticket.CreatedAt,
-	)
+func (r *TicketRepository) FindByID(ctx context.Context, id string) (*model.Ticket, error) {
+	return postgrex.One[model.Ticket](ctx, r.stmts, findTicketByIDQuery, id)
 }
 ```
 
@@ -207,8 +198,6 @@ Helper semantics:
 | `ExecReturning[T]` | write returning a single scalar           |
 
 Reads and writes get a bounded context inside the helper (`DefaultReadTimeout` / `DefaultWriteTimeout`). A missing statement name surfaces as `postgrex.ErrQueryPreparation`.
-
-Repositories are tied to the store they use. There is no `store` port: a second database needs its own Erebor toolkit plus a second concrete repository in Lab, not an adapter swap. `Statements` and the query helpers are SQL-specific; a non-SQL store exposes its own primitives.
 
 Transactions group the concrete repositories in a `Transaction` struct. `Transact` opens the transaction with `postgrex.RunInTx` and rebuilds each repository over the `*sqlx.Tx`:
 
