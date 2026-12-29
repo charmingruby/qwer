@@ -1,6 +1,6 @@
 # Coding Patterns
 
-Use the rules for each affected layer and follow the linked examples in the reference ticket module.
+Use the rules, folder layouts, and code examples for each affected layer. Follow the links to the reference ticket module for the surrounding implementation.
 
 > **Module structure**: see [architecture.md](./architecture.md).
 
@@ -33,7 +33,19 @@ internal/ticket/
 
 For ticket creation, `ticket.go` constructs dependencies, `usecase/usecase.go` receives them, and `http/endpoint/endpoint.go` registers the route. The request then goes through `create_ticket_v1.go`, `usecase/create_ticket.go`, and `TicketRepository.Create`. The use case calls `model.NewTicket` to enforce domain invariants before persisting the ticket.
 
-See the [inbound transport layout](./architecture.md#delivery-mechanism-layout) when adding a listener or another transport.
+### Adding a second inbound mechanism
+
+A domain that already serves HTTP and starts consuming an event moves both transports under `delivery/`.
+
+```text
+internal/order/
+├── delivery/
+│   ├── http/endpoint/
+│   └── listener/on_payment_confirmed_v1/
+└── event/
+```
+
+The event contract stays in `event/`. Outbound publishing alone leaves the HTTP layout flat. See [delivery layout](./architecture.md#delivery-mechanism-layout) and [messaging](./messaging.md).
 
 ## Readability
 
@@ -41,7 +53,7 @@ See the [inbound transport layout](./architecture.md#delivery-mechanism-layout) 
 - Keep an operation and its immediate error check together (`value, err := ...` followed by `if err != nil`). After that error-handling block, add a blank line before the next logical step or final return.
 - Keep tightly related assignments together; do not put a blank line after every statement. Prefer whitespace over comments that merely label each step.
 
-See the constructor in [`ticket_repository.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/ticket_repository.go).
+See the constructor in the [repository example](#2-repository-golden-source-concrete).
 
 ## Constructors
 
@@ -147,7 +159,45 @@ The golden source in `internal/<domain>/repository/`. No interface, no subpackag
 - ❌ No per-method timeout boilerplate — the helpers already bound reads and writes.
 - ❌ No repository interface for a second database — a new system of record means a toolkit in Erebor plus a new concrete repository in Lab.
 
-See [`ticket_repository.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/ticket_repository.go) for query names, preparation, and execution. See the [PostgreSQL capability guide](https://github.com/charmingruby/qwer/blob/main/docs/erebor/postgrex.md) for helper behavior.
+Excerpt from [`ticket_repository.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/ticket_repository.go) showing the insert across declaration, preparation, and execution.
+
+```go
+const createTicketQuery = "create ticket"
+
+var ticketQueries = map[string]string{
+	createTicketQuery: `
+		INSERT INTO tickets
+			(id, title, description, status, priority, created_at)
+		VALUES
+			($1, $2, $3, $4, $5, $6)`,
+}
+
+type TicketRepository struct {
+	stmts *postgrex.Statements
+}
+
+func NewTicketRepository(db postgrex.Querier) (*TicketRepository, error) {
+	stmts, err := postgrex.Prepare(db, ticketQueries)
+	if err != nil {
+		return nil, err
+	}
+
+	return &TicketRepository{stmts: stmts}, nil
+}
+
+func (r *TicketRepository) Create(ctx context.Context, ticket *model.Ticket) error {
+	return postgrex.Exec(ctx, r.stmts, createTicketQuery,
+		ticket.ID,
+		ticket.Title,
+		ticket.Description,
+		ticket.Status,
+		ticket.Priority,
+		ticket.CreatedAt,
+	)
+}
+```
+
+See the [PostgreSQL capability guide](https://github.com/charmingruby/qwer/blob/main/docs/erebor/postgrex.md) for helper behavior.
 
 Transactions group the concrete repositories in a `Transaction` struct. `Transact` opens the transaction with `postgrex.RunInTx` and rebuilds each repository over the `*sqlx.Tx`:
 
@@ -192,13 +242,67 @@ Create `usecase/usecase.go` for the concrete `Usecase` struct and its `New` cons
 - ✅ Endpoints/listeners map inbound DTOs to usecase inputs. Usecases may construct outbound events using contract types from the module's root `event/` or `internal/shared/event/`, never from a delivery or usecase package. Contract ownership: [messaging.md](./messaging.md#event-contracts).
 - ❌ No raw storage handle — the concrete repository only.
 
-### Operation examples
-
-The [usecase constructor](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go) receives the repository, transaction manager, and client ports. [`CreateTicket`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/create_ticket.go) demonstrates the model input alias and [`GetTicket`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/get_ticket.go) shows not-found mapping. For new operations with a single input or output value, the preferred signatures are:
+### [Usecase constructor](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go)
 
 ```go
-func (u *Usecase) CreateTicket(ctx context.Context, input CreateTicketInput) (string, error)
-func (u *Usecase) GetTicket(ctx context.Context, ticketID string) (*model.Ticket, error)
+type Usecase struct {
+	ticketRepo *repository.TicketRepository
+	txManager  *repository.TransactionManager
+	notifier   client.Notifier
+}
+
+func New(
+	ticketRepo *repository.TicketRepository,
+	txManager *repository.TransactionManager,
+	notifier client.Notifier,
+) *Usecase {
+	return &Usecase{
+		ticketRepo: ticketRepo,
+		txManager:  txManager,
+		notifier:   notifier,
+	}
+}
+```
+
+### Operation examples
+
+The create example uses a scalar return for the ticket ID. See [`create_ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/create_ticket.go) for the reference implementation.
+
+```go
+type CreateTicketInput = model.TicketInput
+
+func (u *Usecase) CreateTicket(
+	ctx context.Context,
+	input CreateTicketInput,
+) (string, error) {
+	ticket, err := model.NewTicket(input)
+	if err != nil {
+		return "", customerr.Validation(err.Error())
+	}
+
+	if err := u.ticketRepo.Create(ctx, ticket); err != nil {
+		return "", customerr.Internal("failed to create ticket", err)
+	}
+
+	return ticket.ID, nil
+}
+```
+
+The read example takes a ticket ID and returns the model directly. See [`get_ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/get_ticket.go) for the reference implementation.
+
+```go
+func (u *Usecase) GetTicket(ctx context.Context, ticketID string) (*model.Ticket, error) {
+	ticket, err := u.ticketRepo.FindByID(ctx, ticketID)
+	if err != nil {
+		return nil, customerr.Internal("failed to find ticket by id", err)
+	}
+
+	if ticket == nil {
+		return nil, customerr.NotFound("ticket not found")
+	}
+
+	return ticket, nil
+}
 ```
 
 Transactional case — [`assign_ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/assign_ticket.go) (shape only; the real file also sends a best-effort notification after commit, which never fails the usecase):
@@ -251,7 +355,58 @@ One delivery mechanism. Parse the request, call the use case, write the response
 - ✅ Group routes per aggregate under their API version in `New(r chi.Router, uc *usecase.Usecase)` (e.g. `/v1/...`); see [versioning.md](./versioning.md).
 - ❌ No business logic or repository access in the endpoint. ❌ Don't hand-roll decode/validate.
 
-See [`endpoint.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/endpoint.go) for route registration and [`create_ticket_v1.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/create_ticket_v1.go) for a complete handler.
+Source: [internal/ticket/http/endpoint/endpoint.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/endpoint.go), [internal/ticket/http/endpoint/create_ticket_v1.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/create_ticket_v1.go)
+
+```go
+// internal/ticket/http/endpoint/endpoint.go
+func New(r chi.Router, uc *usecase.Usecase) *Endpoint {
+	ep := &Endpoint{uc: uc}
+
+	r.Route("/v1/tickets", func(r chi.Router) {
+		r.Post("/", ep.CreateTicketV1)
+		r.Get("/{id}", ep.GetTicketV1)
+		r.Patch("/{id}/assign", ep.AssignTicketV1)
+	})
+
+	return ep
+}
+```
+
+```go
+// Adapted from internal/ticket/http/endpoint/create_ticket_v1.go for the scalar-return usecase above.
+type CreateTicketV1Request struct {
+	Title       string `json:"title"       validate:"required,min=1"`
+	Description string `json:"description" validate:"required,min=1"`
+	Priority    string `json:"priority"    validate:"required,min=1"`
+}
+
+type CreateTicketV1Response struct {
+	ID string `json:"id"`
+}
+
+func (e *Endpoint) CreateTicketV1(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	request, err := httpx.ParseRequest[CreateTicketV1Request](w, r)
+	if err != nil {
+		return
+	}
+
+	ticketID, err := e.uc.CreateTicket(ctx, usecase.CreateTicketInput{
+		Title:       request.Title,
+		Description: request.Description,
+		Priority:    request.Priority,
+	})
+	if err != nil {
+		customerr.HandleHTTPErr(w, r, err)
+		return
+	}
+
+	httpx.WriteCreatedResponse(w, CreateTicketV1Response{
+		ID: ticketID,
+	})
+}
+```
 
 ---
 
@@ -272,7 +427,36 @@ See [`endpoint.go`](https://github.com/charmingruby/lab/blob/main/internal/ticke
 - ✅ Concrete repository + client adapters wired here.
 - ❌ No wiring in usecases — declarative, top-down.
 
-See [`cmd/api/main.go`](https://github.com/charmingruby/lab/blob/main/cmd/api/main.go) for HTTP startup and [`ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/ticket.go) for domain wiring.
+### HTTP startup and registration
+
+In [`cmd/api/main.go`](https://github.com/charmingruby/lab/blob/main/cmd/api/main.go), the process loads configuration, connects to PostgreSQL, creates the HTTP server, and mounts the domain before starting the server. This excerpt shows the registration step.
+
+```go
+srv, router := httpx.NewServer(cfg.Port)
+
+if err := ticket.New(router, db); err != nil {
+	log.Error("ticket: module error", "error", err)
+	return err
+}
+```
+
+[`ticket.New`](https://github.com/charmingruby/lab/blob/main/internal/ticket/ticket.go) wires the domain and hands the usecase to [`endpoint.New`](#4-httpendpoint), which registers the routes.
+
+```go
+// internal/ticket/ticket.go
+func New(r chi.Router, db *sqlx.DB) error {
+	txManager := repository.NewTransactionManager(db)
+
+	ticketRepo, err := repository.NewTicketRepository(db)
+	if err != nil {
+		return err
+	}
+
+	endpoint.New(r, usecase.New(ticketRepo, txManager, notifier.NewConsole()))
+
+	return nil
+}
+```
 
 ---
 
