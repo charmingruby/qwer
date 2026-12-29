@@ -15,6 +15,7 @@ Source: [internal/ticket/ticket.go](https://github.com/charmingruby/lab/blob/mai
 ## Where code lives
 
 - `cmd/api/main.go` — boots server, mounts domains, starts listening.
+- `api/<module>/` — self-contained Hurl scenarios for the module’s HTTP API; see [Executable API documentation](api.md).
 - `config/` — typed application configuration loaded from the environment at boot.
 - `internal/<domain>/` — one ports-and-adapters module per bounded context.
   - `<domain>.go` — composition root (wires everything, including cross-domain read assembly)

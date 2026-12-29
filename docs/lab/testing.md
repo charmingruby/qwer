@@ -27,3 +27,7 @@ When a module uses multiple inbound mechanisms, put the transport paths under `d
 
 - Run the relevant existing and changed tests. For a focused check, use `go test ./internal/<domain>/... -run TestName -race` with a real golden source where required.
 - Run `task lint` and inspect any formatting changes. Follow any additional verification commands in the repository instructions.
+
+## Executable HTTP scenarios
+
+Maintain self-contained Hurl documentation for every exposed HTTP operation under `api/<module>/`. Follow [Executable API documentation](api.md) for layout, setup, assertions, and verification. These scenarios complement the required tests above.

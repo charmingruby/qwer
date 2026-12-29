@@ -29,6 +29,10 @@ Before handoff, apply the [model rules](references/lab/coding-patterns.md#1-mode
 - For new or changed entities, verify each has its own `model/<entity>.go` file. Split distinct entities that share a file.
 - When a change adds or modifies a model, adds a consumer, or introduces a struct that mirrors the model, check each format that consumes it. Ensure all exported fields, including embedded fields, have the required tags or exclusions on the model. Reuse the model wherever its shape and semantics match.
 
+## HTTP API documentation
+
+For changes to exposed HTTP operations, read [Executable API documentation](references/lab/api.md). Maintain successful and relevant failure scenarios in `api/<module>/*.hurl` in the same change. Each file defines its local URL variable and prepares its own prerequisites. Validate with `hurlfmt --check` and run against the real service when available; report infrastructure blockers explicitly.
+
 ## Documentation updates
 
 If behavior or a caller-facing contract changes, update the affected durable documentation. Update the shared Lab guides in qwer when a Lab convention changes. Keep service-specific rules in the service repository. Record an architectural decision only when the change actually requires one; implementation plans and scratch notes stay outside the worktree.
