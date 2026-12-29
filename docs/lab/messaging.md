@@ -1,8 +1,6 @@
 # Messaging
 
-Messaging is a delivery mechanism, not an integration. A domain speaks to a broker in exactly two directions, and each one has exactly one name:
-
-**Status:** Lab has no messaging implementation, and the pinned Erebor version has no messaging API. The contracts and wiring below are illustrative application conventions, not callable library APIs. Implement and publish the reusable transport in Erebor, where infrastructure belongs, before adding messaging here.
+Messaging is a delivery mechanism. The examples below show Lab conventions for a future implementation. See [transport ownership and availability](./platform.md#messaging).
 
 | Direction | Name          | Does                           | Wired in                          |
 | --------- | ------------- | ------------------------------ | --------------------------------- |
@@ -10,8 +8,6 @@ Messaging is a delivery mechanism, not an integration. A domain speaks to a brok
 | Inbound   | **Listener**  | reads a topic, calls a handler | `main`, in its own goroutine      |
 
 Never name a package, type, or file `subscriber` or `consumer` — those are broker concepts, not layer names. The broker itself is an adapter: Kafka, RabbitMQ, SQS all sit behind the same two ports.
-
-For transport ownership and release steps, see [Infrastructure: Erebor](./platform.md#messaging).
 
 ## Event contracts
 
@@ -73,22 +69,12 @@ if err := u.pub.Publish(ctx, order_created_v1.Topic, order.ID, order_created_v1.
 
 ## Listener (inbound)
 
-One package per consumed event, versioned in the folder and package name. A breaking payload change adds `on_<event>_v2` rather than mutating v1:
-
-```
-<module>/
-  listener/
-    on_<event>_v<n>/
-      listener.go       # Listener + New + Handle
-      ...               # what's needed
-```
+Each consumed event version gets a package, such as `listener/on_order_created_v1/`. Keep `Listener`, `New`, and `Handle` in its `listener.go`. A breaking payload change adds `on_order_created_v2` alongside v1. See [delivery layout examples](./architecture.md#delivery-mechanism-layout) for where `listener/` goes.
 
 - `Listener` is the struct, `New(deps...) *Listener` the constructor, `Handle(ctx, <event>.Message) error` the only entry point the transport calls.
 - `New` assigns injected dependencies without checking them for `nil`; correct wiring belongs to the composition root. Return an error only if construction performs an operation that can actually fail, not for dependency-presence guards. See [coding-patterns.md](./coding-patterns.md#constructors).
 - The domain listener package never owns the wire type and never imports the broker SDK — the reusable Erebor transport adapter, once implemented, decodes and calls `Handle`.
 - Keep `Handle` thin: map the event to usecase input and delegate. Repositories, transactions, and business state machines stay behind the usecase. Broker types stay inside the adapter.
-
-Listener only → keep it flat at `<module>/listener/on_<event>_v<n>/`. HTTP and an inbound listener in the same module → use `<module>/delivery/http/` and `<module>/delivery/listener/on_<event>_v<n>/`, without an intermediate `queue/` folder. A publisher alone does not trigger the split: an HTTP-only module that publishes stays flat (`http/`). Events remain outside the delivery folders in either layout. See [architecture.md](./architecture.md#delivery-mechanism-layout).
 
 ```go
 type Listener struct {
@@ -113,6 +99,19 @@ func (l *Listener) Handle(ctx context.Context, message order_created_v1.Message)
 ## Wiring in main
 
 Build each domain listener in the module's composition root and register it in `main`. Because consumption blocks, run one goroutine per topic. Use the application's `signal.NotifyContext` context to stop all listeners on shutdown. Report listener failures to `main` so it can shut down, clean up database and broker resources, and exit non-zero.
+
+For example, with an `errgroup`, each configured transport runs its topic loop and calls the corresponding domain handler. Route the error from `Wait` through the application's shutdown path.
+
+```go
+group, listenerCtx := errgroup.WithContext(ctx)
+group.Go(func() error {
+	return orderCreatedTransport.Listen(listenerCtx, listeners.OnOrderCreatedV1.Handle)
+})
+group.Go(func() error {
+	return orderPaidTransport.Listen(listenerCtx, listeners.OnOrderPaidV1.Handle)
+})
+return group.Wait()
+```
 
 ## Related
 

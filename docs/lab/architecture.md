@@ -57,7 +57,7 @@ Source: [internal/ticket/repository/transaction_manager.go](https://github.com/c
 
 ## Domain structure
 
-A domain is a **ports and adapters** module in `internal/<domain>`. Canonical dependency spine (the only diagram — everything else links here):
+A domain is a **ports and adapters** module in `internal/<domain>`.
 
 ```
 endpoint → usecase → repository (concrete golden source)
@@ -67,10 +67,15 @@ endpoint → usecase → repository (concrete golden source)
 
 ### Delivery mechanism layout
 
-A mechanism is any transport the domain speaks:
+Count inbound mechanisms to decide when to introduce `delivery/`. Move every mechanism under it once the domain has two or more.
 
-- **One mechanism**: flat, no `delivery/` wrapper. HTTP only → `internal/<domain>/http/`; listener only → `internal/<domain>/listener/`.
-- **Two or more mechanisms**: nested — `delivery/` becomes the parent and every mechanism moves inside it: `delivery/http/` beside `delivery/listener/on_<event>_v<n>/`, or `delivery/grpc/`. Do not add a `queue/` wrapper around listeners. Create `delivery/` only when a second **inbound** mechanism appears; an outbound publisher does not count.
+| Fulfillment module receives | Handler directories under `internal/fulfillment/` |
+| --- | --- |
+| HTTP, with or without an outbound publisher | `http/` |
+| Only the `order_created_v1` event | `listener/on_order_created_v1/` |
+| HTTP and the `order_created_v1` event | `delivery/http/` and `delivery/listener/on_order_created_v1/` |
+
+Each mechanism gets its own directory, such as `delivery/grpc/`. Keep listener packages directly under `listener/`.
 
 Transport handlers and their DTOs/protos live in their mechanism folder and are wired in `<domain>/<domain>.go`. Event contracts are the exception: they stay at the module root in `event/`, or in `internal/shared/event/` when shared across domains, never inside `delivery/` or `listener/`.
 
