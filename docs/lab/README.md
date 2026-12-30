@@ -4,6 +4,8 @@ Start with [Implementation](implementation.md) for the rules that apply to every
 
 The [Lab reference project](https://github.com/charmingruby/lab) illustrates the architecture. Derived services may have entirely different domains. The old principles, project policy, testing and coding-pattern pages preserve existing links. Use the implementation guide for the maintained rules.
 
+- [Testing](implementation.md#testing) — test policy, coverage, placement, and verification
+
 ## Specialized guides
 
 - [Architecture](architecture.md) — boundaries, layout, composition, and transports
