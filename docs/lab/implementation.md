@@ -1,7 +1,5 @@
 # Lab implementation rules
 
-Read this entire guide for every implementation task, regardless of affected layer. It is the single source for baseline conventions. `lab-docs` adds specialized guides using mandatory, cumulative triggers; examples are separate. All applicable project instructions and policy still govern. Reference-domain paths describe the Lab example, not required domains in the active service.
-
 ## Principles
 
 Use ports and adapters and add only the structure the behavior needs. Apply the active project's explicit instructions and policy where they govern. Architectural rules are requirements. Taste describes defaults. If instructions conflict over expected behavior or an architectural boundary, resolve the conflict before editing the affected code. Get explicit approval before departing from a required boundary.
@@ -24,8 +22,6 @@ Use ports and adapters and add only the structure the behavior needs. Apply the 
 Use the active service's code to find an existing shape that follows these rules. Consult [Examples](examples.md) via the skill's triggers if the shape is unclear. Where the rules leave a choice, use the least new structure.
 
 ## Project policy
-
-Read root `lab.yml` if present. It declares project-specific settings.
 
 ### Test flags
 

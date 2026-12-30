@@ -14,5 +14,3 @@ The [Lab reference project](https://github.com/charmingruby/lab) illustrates the
 - [API documentation](api.md) — executable HTTP requests
 - [Platform](platform.md) — Erebor ownership and capabilities
 - [Glossary](glossary.md) — terminology
-
-Use this index when the skill’s trigger table does not cover the question.
