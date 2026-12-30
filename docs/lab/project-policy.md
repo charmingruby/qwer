@@ -1,7 +1,7 @@
 # Project policy
 
-Rules now live in the required [implementation guide](implementation.md); illustrations live in [Examples](examples.md). Agents use `lab-docs` to select readings. This page preserves existing links and is not an additional required reading.
+The manifest's supported test settings and coverage rules live in [Test flags](implementation.md#test-flags).
 
 ## Testing
 
-See [the maintained section](implementation.md#test-flags).
+See [Test flags](implementation.md#test-flags) for the manifest format and fallback rules.

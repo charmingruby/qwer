@@ -21,15 +21,22 @@ Use ports and adapters and add only the structure the behavior needs. Apply the 
 
 Use the active service's code to find an existing shape that follows these rules. Consult [Examples](examples.md) via the skill's triggers if the shape is unclear. Where the rules leave a choice, use the least new structure.
 
-## Project policy
+## Testing
 
 ### Test flags
 
-The boolean test flags are `usecase`, `delivery`, and `repository`. When a layer is enabled, add or update focused tests there for changed behavior that the layer owns. Reuse existing coverage when it already proves the outcome. When a layer is disabled, skip adding or updating tests dedicated to that layer unless the task explicitly requests them. Keep running the existing tests required to verify the change.
+The `testing` section in root `lab.yml` controls which layers receive new or updated tests. When present, it must define all three boolean flags. This is an example configuration.
 
-If the manifest or its `testing` section is absent, follow the project's documented test policy and the applicable QWER conventions. A declared `testing` section must provide all three flags. If a flag is missing or its value is invalid, report the problem and follow the documented policy for that layer.
+```yaml
+testing:
+  usecase: true
+  delivery: true
+  repository: false
+```
 
-## Testing
+For enabled layers, add or update focused tests for the changed behavior each layer owns. Reuse coverage that already proves the outcome. For disabled layers, skip new or updated tests dedicated to that layer unless the task explicitly requests them. Run all existing tests required for verification regardless of these flags.
+
+If the manifest or its `testing` section is absent, follow the project's documented test policy and applicable QWR conventions. If a declared flag is missing or invalid, report it and use the documented policy for that layer.
 
 ### Required coverage and placement
 
@@ -85,7 +92,7 @@ Constructor, invariants, state changes as explicit methods.
 - ✅ Invalid state returns a package-level `var Err...`, not a string.
 - ✅ State changes are methods named as verbs (`Assign`, `Resolve`).
 - ✅ Legitimate values are typed constants with `Valid()`.
-- ✅ Fields may be mutated directly, but only inside `core.Model.Touch` so `UpdatedAt` stays correct.
+- ✅ When a model using `core.Model` changes persisted state after construction, apply the field changes inside `Touch` to update `UpdatedAt`. Add a mutation method only when the domain requires a state change.
 - ✅ On the model, give every exported field a tag or explicit exclusion (`-`) for each format that uses it, such as `json`, `bson`, or `db`. Include fields from embedded models and follow each codec's rules for names, options, and nesting.
 - ✅ Reuse the tagged model wherever the field shape and semantics match. Use a separate DTO, projection, or storage type only when the contract needs a different shape, field types, or exposure rules that the model's tags cannot express. Keep versioned event contracts under the [messaging rules](messaging.md#event-contracts).
 

@@ -1,15 +1,6 @@
 # Lab implementation examples
 
-Examples illustrate the rules in [Implementation](implementation.md). Read the complete relevant section when creating a structure with no equivalent already available in context, when local code does not resolve its shape, or when uncertain. `lab-docs` defines the required triggers. These examples do not imply a local ticket domain exists.
-
-## Project manifest
-
-```yaml
-testing:
-  usecase: true
-  delivery: true
-  repository: false
-```
+These excerpts illustrate [Implementation](implementation.md). The ticket fields, methods, and dependencies belong to the reference domain. Use the excerpt for the behavior you are adding or changing.
 
 ## Module layout
 
@@ -56,7 +47,7 @@ The event contract stays in `event/`. Outbound publishing alone leaves the HTTP 
 
 ## Model
 
-Source: [internal/ticket/model/ticket.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/model/ticket.go)
+This excerpt shows the entity, its format tags, and a constructor that checks an invariant. A read-only repository method only needs the model shape and tags for the data it reads. Use the [full Ticket model](https://github.com/charmingruby/lab/blob/main/internal/ticket/model/ticket.go) for Ticket-specific state changes such as `Assign` and `Resolve`. Add mutation methods only for state changes the domain requires.
 
 ```go
 // internal/ticket/model/ticket.go
@@ -91,38 +82,18 @@ func NewTicket(input TicketInput) (*Ticket, error) {
 		Priority:    priority,
 	}, nil
 }
-
-func (t *Ticket) Assign(assigneeID string) error {
-	return t.transitionTo(InProgressTicketStatus, func() {
-		t.AssigneeID = &assigneeID
-	})
-}
-
-func (t *Ticket) Resolve() error {
-	return t.transitionTo(ResolvedTicketStatus, nil)
-}
-
-func (t *Ticket) transitionTo(status TicketStatus, after func()) error {
-	if !t.Status.CanTransitionTo(status) {
-		return fmt.Errorf("%w: %s -> %s", ErrInvalidTicketTransition, t.Status, status)
-	}
-
-	t.Touch(func(m *core.Model) {
-		t.Status = status
-		if after != nil {
-			after()
-		}
-	})
-
-	return nil
-}
 ```
 
 ## Repository
 
-The ticket repository prepares named SQL once and reads into the tagged `model.Ticket`. [Lab ticket repository](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/ticket_repository.go)
+### Prepared query and read
+
+For each PostgreSQL query, declare a name constant, use it as the key in the repository's `map[string]string`, and reuse it when executing the prepared statement. Put the SQL in the map value. Prepare the map once per repository instance in the constructor.
+
+This read maps a row to the tagged model and passes a missing row through as `(nil, nil)`. No constructor or state change runs on the returned model. [Lab ticket repository](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/ticket_repository.go)
 
 ```go
+// Use the same key in the SQL map and the execution call.
 const findTicketByIDQuery = "find ticket by id"
 
 var ticketQueries = map[string]string{
@@ -136,6 +107,7 @@ type TicketRepository struct {
 }
 
 func NewTicketRepository(db postgrex.Querier) (*TicketRepository, error) {
+	// Prepare the repository's SQL once per instance.
 	stmts, err := postgrex.Prepare(db, ticketQueries)
 	if err != nil {
 		return nil, err
@@ -160,23 +132,25 @@ Helper semantics:
 
 Reads and writes get a bounded context inside the helper (`DefaultReadTimeout` / `DefaultWriteTimeout`). A missing statement name surfaces as `postgrex.ErrQueryPreparation`.
 
-Transactions group the concrete repositories in a `Transaction` struct. `Transact` opens the transaction with `postgrex.RunInTx` and rebuilds each repository over the `*sqlx.Tx`:
+### Repository transaction manager
+
+Use this setup for an operation that must run atomically. Rebuild each participating repository over the transaction handle so all operations use the same transaction.
 
 ```go
-// internal/<domain>/repository/transaction_manager.go
+// internal/ticket/repository/transaction_manager.go
 type Transaction struct {
-	<Aggregate>Repository *<Aggregate>Repository
+	TicketRepo *TicketRepository
 }
 
 func (t *TransactionManager) Transact(ctx context.Context, fn func(Transaction) error) error {
 	return postgrex.RunInTx(ctx, t.db, func(tx *sqlx.Tx) error {
-		aggregateRepo, err := New<Aggregate>Repository(tx)
+		ticketRepo, err := NewTicketRepository(tx)
 		if err != nil {
 			return err
 		}
 
 		return fn(Transaction{
-			<Aggregate>Repository: aggregateRepo,
+			TicketRepo: ticketRepo,
 		})
 	})
 }
@@ -184,7 +158,9 @@ func (t *TransactionManager) Transact(ctx context.Context, fn func(Transaction) 
 
 ## Usecase
 
-#### [Usecase constructor](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go)
+### [Usecase constructor](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/usecase.go)
+
+Inject only the dependencies the domain operations use. In Ticket, the repository handles persistence, the transaction manager supports assignment, and the notifier supports notifications. A usecase that only reads can take the repository alone.
 
 ```go
 type Usecase struct {
@@ -206,7 +182,7 @@ func New(
 }
 ```
 
-#### Operation examples
+### Operation examples
 
 Simple case — adapted from `create_ticket.go` to illustrate a scalar return for a single ID:
 
@@ -247,14 +223,16 @@ func (u *Usecase) GetTicket(ctx context.Context, ticketID string) (*model.Ticket
 }
 ```
 
-Transactional case — [`assign_ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/assign_ticket.go) (shape only; the real file also sends a best-effort notification after commit, which never fails the usecase):
+### Transactional usecase
+
+This excerpt shows load, domain change, and save inside a single transaction. `Assign` is specific to Ticket. The [full assignment usecase](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/assign_ticket.go) also sends a best-effort notification after commit.
 
 ```go
 func (u *Usecase) AssignTicket(
 	ctx context.Context,
 	input AssignTicketInput,
 ) error {
-	err := u.txManager.Transact(ctx, func(tx repository.Transaction) error {
+	return u.txManager.Transact(ctx, func(tx repository.Transaction) error {
 		ticket, err := tx.TicketRepo.FindByID(ctx, input.TicketID)
 		if err != nil {
 			return customerr.Internal("failed to find ticket", err)
@@ -274,8 +252,6 @@ func (u *Usecase) AssignTicket(
 
 		return nil
 	})
-
-	return err
 }
 ```
 
@@ -369,7 +345,7 @@ func New(r chi.Router, db *sqlx.DB) error {
 
 ## 6. Tests for a feature
 
-Use the [project policy](implementation.md#test-flags) to select the layers and the [testing guide](implementation.md#required-coverage-and-placement) to place the tests.
+Use [Testing](implementation.md#testing) to select coverage and place tests.
 
 | Reference | What it covers |
 | --- | --- |
