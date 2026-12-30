@@ -88,12 +88,10 @@ func NewTicket(input TicketInput) (*Ticket, error) {
 
 ### Prepared query and read
 
-For each PostgreSQL query, declare a name constant, use it as the key in the repository's `map[string]string`, and reuse it when executing the prepared statement. Put the SQL in the map value. Prepare the map once per repository instance in the constructor.
-
 This read maps a row to the tagged model and passes a missing row through as `(nil, nil)`. No constructor or state change runs on the returned model. [Lab ticket repository](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/ticket_repository.go)
 
 ```go
-// Use the same key in the SQL map and the execution call.
+// Use this constant as the SQL map key and as the statement name in FindByID.
 const findTicketByIDQuery = "find ticket by id"
 
 var ticketQueries = map[string]string{
@@ -121,7 +119,7 @@ func (r *TicketRepository) FindByID(ctx context.Context, id string) (*model.Tick
 }
 ```
 
-Helper semantics:
+### PostgreSQL helper semantics
 
 | Helper             | Use                                       |
 | ------------------ | ----------------------------------------- |
@@ -184,7 +182,9 @@ func New(
 
 ### Operation examples
 
-Simple case — adapted from `create_ticket.go` to illustrate a scalar return for a single ID:
+#### Create usecase
+
+This example returns a single ID and reuses the model input contract.
 
 ```go
 type CreateTicketInput = model.TicketInput
@@ -206,7 +206,9 @@ func (u *Usecase) CreateTicket(
 }
 ```
 
-Read case — [`get_ticket.go`](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/get_ticket.go) — adapted to illustrate a single scalar input and direct model return:
+#### Read usecase
+
+This example maps an absent row to an application error and returns the model directly. [Lab read usecase](https://github.com/charmingruby/lab/blob/main/internal/ticket/usecase/get_ticket.go)
 
 ```go
 func (u *Usecase) GetTicket(ctx context.Context, ticketID string) (*model.Ticket, error) {
@@ -257,6 +259,8 @@ func (u *Usecase) AssignTicket(
 
 ## Endpoint
 
+### HTTP route registration
+
 Source: [internal/ticket/http/endpoint/endpoint.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/endpoint.go), [internal/ticket/http/endpoint/create_ticket_v1.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/http/endpoint/create_ticket_v1.go)
 
 ```go
@@ -266,16 +270,16 @@ func New(r chi.Router, uc *usecase.Usecase) *Endpoint {
 
 	r.Route("/v1/tickets", func(r chi.Router) {
 		r.Post("/", ep.CreateTicketV1)
-		r.Get("/{id}", ep.GetTicketV1)
-		r.Patch("/{id}/assign", ep.AssignTicketV1)
 	})
 
 	return ep
 }
 ```
 
+### HTTP request and response
+
 ```go
-// Adapted from internal/ticket/http/endpoint/create_ticket_v1.go for the scalar-return usecase above.
+// Adapted from internal/ticket/http/endpoint/create_ticket_v1.go.
 type CreateTicketV1Request struct {
 	Title       string `json:"title"       validate:"required,min=1"`
 	Description string `json:"description" validate:"required,min=1"`

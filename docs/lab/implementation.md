@@ -9,7 +9,7 @@ Use ports and adapters and add only the structure the behavior needs. Apply the 
 1. Route inbound and public entry points through a usecase. The usecase owns business validation, transaction boundaries, and application error mapping.
 2. Use the producer's public reader for cross-domain reads. The consumer owns the port and must not import the producer's internals.
 3. Use a concrete repository for the system of record. Use consumer-owned ports for outbound integrations and cross-domain reads. Keep outbound dependencies in `client/` and exposed readers in `public/`.
-4. Validate payload shape at the receiving edge. Apply business validation and invariants in the usecase or model. See [Validation boundaries](#validation-boundaries).
+4. Follow the [validation boundaries](#validation-boundaries).
 
 ### Taste
 
@@ -50,7 +50,7 @@ A usecase or delivery test can use PostgreSQL and assert persisted state even wh
 
 A publishing endpoint must prove publication when that is part of its contract. Listener tests cover the event mapping and relevant failure, skip, or idempotency behavior. Broker-specific decoding and ack/redelivery belong at the adapter boundary.
 
-When a module uses multiple inbound mechanisms, put the transport paths under `delivery/`. Keep test setup beside the tests that use it. Keep tests in the responsible package. Avoid tests at the module root and direct tests of composition files. Put model-only tests beside the model and keep them free of infrastructure. The manifest flags govern usecase, delivery, and repository tests.
+When a module uses multiple inbound mechanisms, put the transport paths under `delivery/`. Keep tests and setup in the responsible package. Avoid tests at the module root and direct tests of composition files. Keep model-only tests beside the model and free of infrastructure.
 
 ### Test conventions
 
@@ -84,8 +84,6 @@ Document exposed HTTP operations as individual calls under `api/<module>/`. Foll
 
 ## Model
 
-Constructor, invariants, state changes as explicit methods.
-
 - ✅ Domain entities and their invariants live in `model/`, not `repository/`. Reusable pure business rules belong to the owning model or, when genuinely shared by multiple domains, a domain-specific package under `internal/shared/`.
 - ✅ Give each entity its own file with its constructor and methods. For example, keep `Ticket`, `NewTicket`, and `Assign` in `model/ticket.go`.
 - ✅ Constructor returns `(*Model, error)` when there are invariants to hold; plain `*Model` otherwise.
@@ -98,17 +96,16 @@ Constructor, invariants, state changes as explicit methods.
 
 ## Repository
 
-The golden source in `internal/<domain>/repository/`. No interface, no subpackage per provider.
+Keep the system of record in `internal/<domain>/repository/` without a subpackage per provider.
 
 - ✅ Name the concrete type `<Entity>Repository`, its constructor `New<Entity>Repository`, and its file `<entity>_repository.go`. Use the aggregate name when it is the unit of persistence. A repository with an independent responsibility may use a name that describes that responsibility. Name methods by business meaning.
-- ✅ The repository imports exactly one Erebor store toolkit (currently `github.com/charmingruby/erebor/store/postgrex`); the golden source stays concrete.
+- ✅ The repository imports exactly one Erebor store toolkit (currently `github.com/charmingruby/erebor/store/postgrex`).
 - ✅ Declare each prepared query name as a Go constant. Reference the same constant as the key in the repository's `map[string]string` and in the execution call. Put the SQL in the map values and prepare the map in the constructor.
 - ✅ The constructor takes the store's querier (for SQL, `postgrex.Querier`), so the same repository works over a pool or a transaction.
 - ✅ Methods delegate to the store helpers (for SQL, `postgrex.One[T]`, `Many[T]`, `Exec`, `ExecReturning`).
 - ✅ All methods take `context.Context` first and return the model or count.
 - ✅ Map full records directly to the tagged model when the stored shape matches it. See [model rules](#model).
 - ✅ Not-found returns `(nil, nil)`.
-- ❌ No interface for the golden source — usecases take the concrete repository.
 - ❌ No per-method timeout boilerplate — the helpers already bound reads and writes.
 - ❌ No repository interface for a second database — a new system of record means a toolkit in Erebor plus a new concrete repository in Lab.
 
@@ -119,10 +116,7 @@ Create `usecase/usecase.go` for the concrete `Usecase` struct and its `New` cons
 - ✅ Keep each usecase self-contained: its input and output contracts and operation-specific orchestration live in its own file. When a struct is needed, name it `<Verb><Resource>Input` / `<Verb><Resource>Output`.
 - ✅ Prefer a direct scalar parameter or return (`string`, `int`, `bool`, etc.) when only one value is needed. A model can be returned directly or included in an output without copying its fields. An input alias to a model input is valid when both are exactly the same contract (see `CreateTicketInput`). The reference's existing operation-specific one-field structs remain valid; the [usecase examples](examples.md#usecase) show the preferred scalar form for new operations.
 - ❌ No generic input/output DTOs or shared helper files for usecase flows. Keep operation-specific steps in the operation; put reusable business rules in the owning model or shared domain package, not a workflow helper. This does not replace the established transaction manager, repositories, clients, or error mapping.
-- ❌ No repeated payload validation (required/empty fields, structural or format checks) or payload validation tags on inputs. The receiving edge owns these; business validation remains here and in the model. See [validation boundaries](#validation-boundaries).
-- ✅ Infra failures wrap as internal errors with `customerr.Internal(message, err)`.
-- ✅ Domain outcomes map: missing → `NotFound`, duplicate → `Conflict`, invalid → `Validation`.
-- ✅ Atomic writes (multi-repo or read-modify-write) go through the transaction manager. See [Transaction safety](#transaction-safety).
+- Follow [validation boundaries](#validation-boundaries), [error flow](#error-flow), and [transaction safety](#transaction-safety).
 - ✅ One `*Usecase` built with `New(...)`, shared by endpoints and public readers.
 - ✅ Best-effort side effects (e.g. notifier) stay outside the transaction and never fail the usecase — log and continue. Best-effort describes failure handling, not asynchronous execution. If you write a test for the failure path, use the `memory.go` fake, see [Testing](#testing).
 - ❌ No interface on the usecase — a single implementation needs no port.
@@ -131,21 +125,18 @@ Create `usecase/usecase.go` for the concrete `Usecase` struct and its `New` cons
 
 ## Endpoint
 
-One delivery mechanism. Parse the request, call the use case, write the response. Route registration lives here too, in `New` — paths, verbs, and per-route middlewares stay next to the handlers they mount.
-
-- ✅ Each endpoint owns its request and response DTOs (when applicable), declared beside its handler in its own file. Name them for the operation/resource and version, such as `<Action>V<N>Request` and `<Action>V<N>Response`; the reference read endpoint also uses `TicketV1Response` in `get_ticket_v1.go`. Add validation tags to body request DTOs. Empty responses and requests without bodies do not need artificial DTOs.
+- ✅ Each endpoint owns its request and response DTOs (when applicable), declared beside its handler in its own file. Name them for the operation/resource and version, such as `<Action>V<N>Request` and `<Action>V<N>Response`; the reference read endpoint also uses `TicketV1Response` in `get_ticket_v1.go`. Empty responses and requests without bodies do not need artificial DTOs.
 - ✅ Keep parsing, validation, input mapping, the usecase call, and response mapping in the handler.
 - ❌ No shared endpoint DTOs, anonymous request/response structs, or shared helper files for endpoint-specific flows. Use existing reusable Erebor transport helpers and the established error mapping; keep route registration in `endpoint.go`.
-- ✅ Validate payload presence, required/non-empty fields, and structure/format only at this edge, through Erebor helpers, before mapping to usecase input. Do not move business rules into DTO validation. See [validation boundaries](#validation-boundaries).
+- Follow [validation boundaries](#validation-boundaries) and [error flow](#error-flow).
 - ✅ Setters answer "created", reads answer "ok".
-- ✅ Every application error goes to `customerr.HandleHTTPErr` (typed errors map to statuses per [Error flow](#error-flow); missing path params use `httpx.WriteBadRequest`).
 - ✅ Path params via Erebor's `httpx.GetPathParam`.
-- ✅ Group routes per aggregate under their API version in `New(r chi.Router, uc *usecase.Usecase)` (e.g. `/v1/...`); see [versioning.md](versioning.md).
-- ❌ No business logic or repository access in the endpoint. ❌ Don't hand-roll decode/validate.
+- ✅ Group routes per aggregate under their API version in `New(r chi.Router, uc *usecase.Usecase)` (e.g. `/v1/...`). Keep paths, verbs, and route middleware there. See [Versioning](versioning.md).
+- ❌ No business logic or repository access in the endpoint.
 
 ## Wiring
 
-`main` starts and stops the process and owns shared resources such as the database and transport servers. Each domain's `<domain>.go` constructs its repositories, transaction manager, adapters, and usecase. It passes that usecase to the domain's inbound handlers or public readers.
+`main` starts and stops the process and owns shared resources such as the database and transport servers. Each domain has one composition root in `<domain>.go`. Build its concrete repositories, transaction manager, adapters, and usecase there. Pass the usecase to handlers and public readers.
 
 | Entry point | Where to configure it |
 | --- | --- |
@@ -154,19 +145,19 @@ One delivery mechanism. Parse the request, call the use case, write the response
 | Queue consumer | The domain returns its listeners. `main` connects each topic to the matching `Handle` and starts consumption under the process context. See the [listener registration](messaging.md#wiring-in-main). |
 | Cross-domain read | The producer's composition root constructs its public reader. The consumer takes it through its own port. See [cross-domain reads](cross-module-reads.md). |
 
-- ✅ One composition root per module, with constructors for its transports and public readers as needed.
-- ✅ Concrete repository + client adapters wired here.
-- ❌ No wiring in usecases — declarative, top-down.
+Keep wiring declarative and outside usecases.
 
 ## Error flow
 
-Usecases map domain outcomes to typed errors from `internal/shared/customerr` and wrap infrastructure failures there. HTTP endpoints send failures through `customerr.HandleHTTPErr`, which owns the HTTP status and response envelope. If a new status is required, extend that shared mapping. Keep HTTP status selection out of individual handlers and usecases.
+Usecases map domain outcomes with `internal/shared/customerr`: missing → `NotFound`, duplicate → `Conflict`, invalid → `Validation`. Wrap infrastructure failures with `customerr.Internal(message, err)`.
+
+HTTP handlers use `httpx.WriteBadRequest` for missing path parameters and send application failures to `customerr.HandleHTTPErr`. That shared mapper owns HTTP statuses and response envelopes. Extend it when a new application status is needed.
 
 Source: [internal/shared/customerr/customerr.go](https://github.com/charmingruby/lab/blob/main/internal/shared/customerr/customerr.go), [internal/shared/customerr/httperr.go](https://github.com/charmingruby/lab/blob/main/internal/shared/customerr/httperr.go)
 
 ## Validation boundaries
 
-Payload validation happens **only at the receiving edge**: HTTP endpoints, inbound listeners, gRPC handlers, or equivalent application entry points. Parse/decode there and check required fields, missing/empty values, types, and structural/format constraints before mapping the payload to usecase input. Use Erebor's transport/validation helpers where available.
+Payload validation happens **only at the receiving edge**: HTTP endpoints, inbound listeners, gRPC handlers, or equivalent application entry points. Parse/decode there and check required fields, missing/empty values, types, and structural/format constraints before mapping the payload to usecase input. On HTTP body request DTOs, declare validation tags and use Erebor's transport helpers to decode and validate. Use the equivalent helpers on other transports where available.
 
 Do not duplicate payload guards in usecases, models, or repositories, or add validation tags to usecase inputs for that purpose. Each receiving boundary is responsible for satisfying the input contract; another protocol must validate its own payload rather than relying on HTTP validation.
 
