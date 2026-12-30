@@ -17,15 +17,15 @@ A bounded context in `internal/<domain>/`. Never imports another domain's intern
 
 #### Model
 
-Entity with constructor invariants + verb state-change methods. Rule: [coding-patterns.md](./coding-patterns.md#1-model)
+Entity with constructor invariants + verb state-change methods. Rule: [coding-patterns.md](implementation.md#model)
 
 #### Usecase
 
-One business action; orchestrates model + repository + client ports. Rule: [coding-patterns.md](./coding-patterns.md#3-usecase)
+One business action; orchestrates model + repository + client ports. Rule: [coding-patterns.md](implementation.md#usecase)
 
 #### Repository
 
-Concrete golden source over prepared statements and the `postgrex` helpers; no interface. Rule: [coding-patterns.md](./coding-patterns.md#2-repository-golden-source-concrete)
+Concrete golden source over prepared statements and the `postgrex` helpers; no interface. Rule: [coding-patterns.md](implementation.md#repository)
 
 #### Client (outbound port)
 
@@ -37,7 +37,7 @@ Concrete implementation behind a client port. Shape: [external-integrations.md](
 
 #### Endpoint
 
-Handler that parses, calls usecase, writes response. Rule: [coding-patterns.md](./coding-patterns.md#4-httpendpoint)
+Handler that parses, calls usecase, writes response. Rule: [coding-patterns.md](implementation.md#endpoint)
 
 ## Ports and adapters
 
@@ -81,7 +81,7 @@ Versioned package holding the topic name + message struct, shared by publisher a
 
 #### Transaction manager
 
-Atomic unit for multi-repo writes and read-modify-write. Rule: [architecture.md](./architecture.md#transaction-safety)
+Atomic unit for multi-repo writes and read-modify-write. Rule: [architecture.md](implementation.md#transaction-safety)
 
 ## Cross-cutting
 

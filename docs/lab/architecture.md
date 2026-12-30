@@ -20,7 +20,7 @@ Source: [internal/ticket/ticket.go](https://github.com/charmingruby/lab/blob/mai
 - `internal/<domain>/` — one ports-and-adapters module per bounded context.
   - `<domain>.go` — composition root (wires everything, including cross-domain read assembly)
   - `http/endpoint/` — request DTO + handler + versioned route registration (in `New`)
-  - `usecase/` — [`usecase.go` for shared dependencies and one file per business action](./coding-patterns.md#3-usecase)
+  - `usecase/` — [`usecase.go` for shared dependencies and one file per business action](implementation.md#usecase)
   - `model/` — entities, invariants, state changes
   - `event/` — module-owned versioned event contracts, outside `delivery/`; contracts used by two or more domains live in `internal/shared/event/`. Shape owned by [messaging.md](./messaging.md#event-contracts).
   - `repository/` — the golden source, concrete (no interface). Queries are prepared once in the constructor and executed through the store's helpers (for SQL, `postgrex.One`, `Many`, `Exec`, `ExecReturning`).
@@ -38,23 +38,15 @@ Full rule + example: [cross-module-reads.md](./cross-module-reads.md).
 
 ## Error flow
 
-Usecases map domain outcomes to typed errors from `internal/shared/customerr` and wrap infrastructure failures there. HTTP endpoints send failures through `customerr.HandleHTTPErr`, which owns the HTTP status and response envelope. If a new status is required, extend that shared mapping. Keep HTTP status selection out of individual handlers and usecases.
-
-Source: [internal/shared/customerr/customerr.go](https://github.com/charmingruby/lab/blob/main/internal/shared/customerr/customerr.go), [internal/shared/customerr/httperr.go](https://github.com/charmingruby/lab/blob/main/internal/shared/customerr/httperr.go)
+See [implementation rules](implementation.md#error-flow); this section is required for every implementation.
 
 ## Validation boundaries
 
-Payload validation happens **only at the receiving edge**: HTTP endpoints, inbound listeners, gRPC handlers, or equivalent application entry points. Parse/decode there and check required fields, missing/empty values, types, and structural/format constraints before mapping the payload to usecase input. Use Erebor's transport/validation helpers where available.
-
-Do not duplicate payload guards in usecases, models, or repositories, or add validation tags to usecase inputs for that purpose. Each receiving boundary is responsible for satisfying the input contract; another protocol must validate its own payload rather than relying on HTTP validation.
-
-Business validation is different: existence, conflicts, permissions, allowed domain values, state transitions, and other domain invariants stay in the usecase/model. For example, a missing `priority` is rejected at the edge, while an unsupported business priority is rejected by the domain. Configuration validation remains a boot-time concern, not payload validation.
+See [implementation rules](implementation.md#validation-boundaries); this section is required for every implementation.
 
 ## Transaction safety
 
-Writes that must be atomic run through `TransactionManager.Transact`, which opens the transaction with `postgrex.RunInTx` and rebuilds every repository over the `*sqlx.Tx` before invoking the callback. That covers multi-repo writes and single-aggregate read-modify-write (e.g. load → transition → save). Blind single-repo inserts with no prior read need no explicit transaction.
-
-Source: [internal/ticket/repository/transaction_manager.go](https://github.com/charmingruby/lab/blob/main/internal/ticket/repository/transaction_manager.go)
+See [implementation rules](implementation.md#transaction-safety); this section is required for every implementation.
 
 ## Domain structure
 
@@ -86,7 +78,7 @@ Inbound consumers are called **listeners** and are registered in `main`, one gor
 
 - [Glossary](./glossary.md) — domain terms with source file links
 - [Infrastructure: Erebor](./platform.md) — library consumption, stores, observability, config, and ownership
-- [Coding patterns](./coding-patterns.md) — complete implementation reference per layer
+- [Coding patterns](implementation.md) — complete implementation reference per layer
 - [External integrations](./external-integrations.md) — storage, email, cache, third-party APIs
 - [Messaging](./messaging.md) — event contracts, publishers, listeners, wiring in `main`
 - [Versioning](./versioning.md) — endpoint-level versioning
