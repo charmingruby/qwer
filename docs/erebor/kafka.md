@@ -1,6 +1,6 @@
 # Kafka
 
-Import `github.com/charmingruby/erebor/messaging/kafkax` to consume records as part of a consumer group or publish records to a topic. The package is introduced in [Erebor PR #5](https://github.com/charmingruby/erebor/pull/5).
+Consume records in a Kafka consumer group and publish records to Kafka topics with `messaging/kafkax`.
 
 | Capability | Public API | When to use |
 | --- | --- | --- |
