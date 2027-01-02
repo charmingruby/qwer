@@ -67,12 +67,20 @@ Count inbound mechanisms to decide when to introduce `delivery/`. Move every mec
 | HTTP, with or without an outbound publisher | `http/` |
 | Only the `order_created_v1` event | `listener/on_order_created_v1/` |
 | HTTP and the `order_created_v1` event | `delivery/http/` and `delivery/listener/on_order_created_v1/` |
+| Only MCP | `mcp/tool/` |
+| HTTP and MCP | `delivery/http/` and `delivery/mcp/tool/` |
 
 Each mechanism gets its own directory, such as `delivery/grpc/`. Keep listener packages directly under `listener/`.
 
 Transport handlers and their DTOs/protos live in their mechanism folder and are wired in `<domain>/<domain>.go`. Event contracts are the exception: they stay at the module root in `event/`, or in `internal/shared/event/` when shared across domains, never inside `delivery/` or `listener/`.
 
 Inbound consumers are called **listeners** and are registered in `main`, one goroutine per topic. Shape and rules: [messaging.md](./messaging.md).
+
+### MCP tools
+
+Keep transport setup in `mcp/mcp.go` and tool registration in `mcp/tool/tool.go`. The domain composition root passes its concrete usecase to the MCP adapter. The adapter calls `tool.New` with the MCP server and usecase, and `tool.New` registers each tool.
+
+Give each tool one file named for its operation, such as `mcp/tool/create_account.go`. Keep its registration, handler, and input and output types together. The handler validates the tool arguments, maps them to the usecase input, calls the usecase, and maps the result to the tool output. Keep business rules and data access behind the usecase.
 
 ## Related
 
