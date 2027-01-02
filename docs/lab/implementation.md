@@ -85,12 +85,13 @@ Document exposed HTTP operations as individual calls under `api/<module>/`. Foll
 ## Model
 
 - ✅ Domain entities and their invariants live in `model/`, not `repository/`. Reusable pure business rules belong to the owning model or, when genuinely shared by multiple domains, a domain-specific package under `internal/shared/`.
+- ✅ For entities with the standard identity and lifecycle fields, embed `internal/shared/core.Model` and initialize it with `core.NewModel()` in the constructor. Use the embedded `ID`, `CreatedAt`, `UpdatedAt`, and `DeletedAt` fields. Match their tags in the persistence schema and full-entity queries, with nullable update and deletion timestamps. Projections and value objects declare only the fields they need. See the [model example](examples.md#model).
 - ✅ Give each entity its own file with its constructor and methods. For example, keep `Ticket`, `NewTicket`, and `Assign` in `model/ticket.go`.
 - ✅ Constructor returns `(*Model, error)` when there are invariants to hold; plain `*Model` otherwise.
 - ✅ Invalid state returns a package-level `var Err...`, not a string.
 - ✅ State changes are methods named as verbs (`Assign`, `Resolve`).
 - ✅ Legitimate values are typed constants with `Valid()`.
-- ✅ When a model using `core.Model` changes persisted state after construction, apply the field changes inside `Touch` to update `UpdatedAt`. Add a mutation method only when the domain requires a state change.
+- ✅ Use `Touch` inside domain mutation methods to apply changes and update `UpdatedAt`. Add a mutation method only when the domain requires a state change.
 - ✅ On the model, give every exported field a tag or explicit exclusion (`-`) for each format that uses it, such as `json`, `bson`, or `db`. Include fields from embedded models and follow each codec's rules for names, options, and nesting.
 - ✅ Reuse the tagged model wherever the field shape and semantics match. Use a separate DTO, projection, or storage type only when the contract needs a different shape, field types, or exposure rules that the model's tags cannot express. Keep versioned event contracts under the [messaging rules](messaging.md#event-contracts).
 
@@ -143,6 +144,7 @@ Create `usecase/usecase.go` for the concrete `Usecase` struct and its `New` cons
 | HTTP | `main` creates the server and passes its router to the domain. `http/endpoint/endpoint.go` groups routes by version and binds verbs, handlers, and route middleware. |
 | gRPC | `main` owns the gRPC server. The domain wires a handler backed by its usecase and registers the service before the server starts. Keep request mapping in the gRPC handler package. |
 | Queue consumer | The domain returns its listeners. `main` connects each topic to the matching `Handle` and starts consumption under the process context. See the [listener registration](messaging.md#wiring-in-main). |
+| MCP | The domain wires the MCP adapter to the same usecase as its other transports. The adapter registers its tools before serving requests. See [MCP tools](architecture.md#mcp-tools). |
 | Cross-domain read | The producer's composition root constructs its public reader. The consumer takes it through its own port. See [cross-domain reads](cross-module-reads.md). |
 
 Keep wiring declarative and outside usecases.
